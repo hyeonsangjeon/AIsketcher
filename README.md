@@ -15,7 +15,7 @@ Canny quality, native Apple Silicon MLX, and a zero-dependency stdio MCP server.
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-v05-demo.gif">
-    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-v05-demo.gif" width="960" alt="18-second animated AIsketcher v0.5 demo showing Prepare, 4-Seed Scout, Structure-Locked Vary, Strict Replay, and MCP">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-v05-demo.gif" width="720" alt="18-second animated AIsketcher v0.5 demo showing Prepare, 4-Seed Scout, Structure-Locked Vary, Strict Replay, and MCP">
   </a>
 </p>
 <p align="center"><sub>18-second walkthrough built from real Apple M6 outputs · Prepare → 4-Seed Scout → Structure-Locked Vary → Strict Replay + MCP</sub></p>
@@ -62,6 +62,13 @@ strict replay of earlier manifests.
   </a>
 </p>
 <p align="center"><sub>Same heritage seed <code>6764547109648557242</code> (768×576, Canny 140/160): Input Sketch · 2023 Lykon/DreamShaper · v0.2–v0.4 SDXL Base regression · v0.5 DreamShaper 8 Canny · v0.5 MLX FLUX.2 4-bit</sub></p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/dreamshaper-canny-4seed.png">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/dreamshaper-canny-4seed.png" width="1200" alt="Four-seed scout contact sheet from restored dreamshaper-canny@1 on Apple M6 MPS preserving the sketch silhouette and crisp enamel detail across all four seeds">
+  </a>
+</p>
+<p align="center"><sub>Restored default <code>dreamshaper-canny@1</code> · 4-seed scout on Apple M6 MPS (35 steps PNDM · 35.7 s/img warm · 2.86 GB peak RSS · strict replay verified)</sub></p>
 
 ## What AIsketcher adds above a model
 
@@ -114,6 +121,13 @@ four-seed benchmark gate. See the
 [model decision guide](https://hyeonsangjeon.github.io/AIsketcher/models/choosing-a-model/).
 
 ## Apple Silicon MLX measured speed & memory
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/mlx-flux2-4bit-4seed.png">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/mlx-flux2-4bit-4seed.png" width="1200" alt="Four-seed scout contact sheet from Apple Silicon MLX mlx-flux2-klein-edit@1 (4-bit, Metal 4) turning the pencil sketch into detailed handcrafted wood and enamel dioramas">
+  </a>
+</p>
+<p align="center"><sub>Apple Silicon MLX <code>mlx-flux2-klein-edit@1</code> (4-bit default) · 4-seed scout on Apple M6 Metal 4 (4 steps · 10.10 GB MLX peak · strict replay verified)</sub></p>
 
 Measured on **Apple M6 (`Mac18,5`, 12-core GPU, 24 GB Unified Memory, Metal 4)**,
 macOS Darwin 27.0.0, Python 3.12.15, `torch 2.15.0`, `diffusers 0.43.0`,

@@ -86,6 +86,11 @@ v0.2~v0.4에서 2023년 `Lykon/DreamShaper` 대신 순정
 원본 스케치 · 2023 Lykon/DreamShaper · v0.2~v0.4 SDXL Base 퇴행 · v0.5
 DreamShaper 8 Canny · v0.5 MLX FLUX.2 4-bit.*
 
+[![복원된 기본 프리셋 dreamshaper-canny@1 Apple M6 MPS 4시드 탐색 시트](../assets/v05-quality-qa/dreamshaper-canny-4seed.png)](../assets/v05-quality-qa/dreamshaper-canny-4seed.png)
+
+*복원 기본 프리셋 `dreamshaper-canny@1` 4시드 탐색 결과(Apple M6 MPS · 35스텝
+PNDM · 웜 35.7초/장 · 최대 RSS 2.86 GB · 엄격 재현 통과).*
+
 - **클래식 구조 복원 · `dreamshaper-canny@1`**: 선명하고 생동감 있는
   스케치→일러스트 Canny 잠금(3.58 GB). Apple Silicon MPS와 CUDA 모두에서
   빠른 4시드 탐색에 적합합니다.
@@ -103,6 +108,11 @@ DreamShaper 8 Canny · v0.5 MLX FLUX.2 4-bit.*
 [Apple Silicon MLX 가이드](../guides/mlx-apple-silicon.md)를 참고하세요.
 
 ## 4. Apple Silicon M6 실측 속도·메모리 표
+
+[![Apple Silicon MLX mlx-flux2-klein-edit@1 4-bit 4시드 탐색 디오라마 시트](../assets/v05-quality-qa/mlx-flux2-4bit-4seed.png)](../assets/v05-quality-qa/mlx-flux2-4bit-4seed.png)
+
+*Apple Silicon MLX `mlx-flux2-klein-edit@1`(4-bit 기본) 4시드 탐색 결과(Apple M6
+Metal 4 · 4스텝 · MLX 최대 10.10 GB · 엄격 재현 통과).*
 
 실제 **Apple M6 (`Mac18,5`, 12코어 GPU, 24 GB 통합 메모리, Metal 4)**,
 macOS Darwin 27.0.0, Python 3.12.15, `torch 2.15.0`, `diffusers 0.43.0`,

@@ -642,7 +642,7 @@ def test_v05_demo_gif_and_visual_qa_provenance_are_hash_verified() -> None:
     assert demo_provenance["duration_seconds"] <= 20.0
 
     demo_size = demo_gif.stat().st_size
-    assert demo_size <= 5 * 1024 * 1024
+    assert demo_size <= 1_800_000
     assert demo_size == demo_provenance["asset_bytes"]
     assert hashlib.sha256(demo_gif.read_bytes()).hexdigest() == demo_provenance[
         "asset_sha256"
@@ -651,9 +651,16 @@ def test_v05_demo_gif_and_visual_qa_provenance_are_hash_verified() -> None:
     with image_module.open(demo_gif) as opened:
         assert opened.format == "GIF"
         assert list(opened.size) == demo_provenance["dimensions"]
+        assert opened.size[0] <= 720
+        assert getattr(opened, "n_frames", 1) <= 75
 
-    assert demo_gif.name in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert demo_gif.name in (DOCS / "ko/quickstart.md").read_text(encoding="utf-8")
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    ko_quickstart_text = (DOCS / "ko/quickstart.md").read_text(encoding="utf-8")
+    assert demo_gif.name in readme_text
+    assert demo_gif.name in ko_quickstart_text
+    assert set(re.findall(r"[^\s\"'()]+\.gif", readme_text)) == {
+        f"https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/{demo_gif.name}"
+    }
 
     qa_dir = DOCS / "assets/v05-quality-qa"
     qa_provenance_path = qa_dir / "provenance.json"
@@ -674,6 +681,11 @@ def test_v05_demo_gif_and_visual_qa_provenance_are_hash_verified() -> None:
         assert hashlib.sha256(png_path.read_bytes()).hexdigest() == descriptor[
             "sha256"
         ]
+        assert (
+            f"https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/{filename}"
+            in readme_text
+        )
+        assert f"../assets/v05-quality-qa/{filename}" in ko_quickstart_text
         with image_module.open(png_path) as opened:
             assert opened.format == "PNG"
             metadata_keys = {

@@ -27,8 +27,8 @@ agents.
   `aisketcher_explore_seeds`, `aisketcher_vary_candidate`,
   `aisketcher_inspect_manifest`, `aisketcher_replay_manifest`) with
   `--workspace-dir` path containment and offline-by-default execution;
-- 18-second animated demo GIF (`docs/assets/aisketcher-v05-demo.gif`, 3.02 MiB,
-  960×540, metadata-free) and Apple M6 five-panel / four-seed visual QA
+- 18-second animated demo GIF (`docs/assets/aisketcher-v05-demo.gif`, 1.49 MiB,
+  720×405, 20 variable-delay frames, metadata-free) and Apple M6 five-panel / four-seed visual QA
   comparison assets;
 - large-video CI and distribution guards rejecting committed/packaged raw video
   files (`.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`) and GIFs above 5 MiB.
