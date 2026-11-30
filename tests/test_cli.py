@@ -34,6 +34,7 @@ def test_init_writes_a_versioned_settings_ledger(tmp_path: Path) -> None:
     assert result == 0
     config = load_config_file(destination)
     assert config.schema_version == 1
+    assert config.preset == "dreamshaper-canny@1"
     assert config.language == "ko"
     assert config.device == "mps"
     assert config.output_count == 1
@@ -130,9 +131,67 @@ def test_try_launches_the_zero_download_tour_with_cli_options(
     assert captured == {"port": 8765, "open_browser": False}
 
 
+def test_mcp_launches_stdio_server_with_cli_options(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import aisketcher.mcp_server as mcp_module
+
+    captured: list[mcp_module.McpServerConfig] = []
+
+    def fake_run_stdio_server(config: mcp_module.McpServerConfig) -> int:
+        captured.append(config)
+        return 0
+
+    monkeypatch.setattr(mcp_module, "run_stdio_server", fake_run_stdio_server)
+
+    assert main(["mcp"]) == 0
+    assert len(captured) == 1
+    default_config = captured[0]
+    assert default_config.default_preset == "dreamshaper-canny@1"
+    assert default_config.default_backend == "auto"
+    assert default_config.device == "auto"
+    assert default_config.cache_dir is None
+    assert default_config.workspace_dir is None
+    assert default_config.allow_downloads is False
+
+    cache = tmp_path / "cache"
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    assert (
+        main(
+            [
+                "mcp",
+                "--preset",
+                "mlx-flux2-klein-edit@1",
+                "--backend",
+                "mlx",
+                "--device",
+                "mps",
+                "--cache-dir",
+                str(cache),
+                "--workspace-dir",
+                str(workspace),
+                "--allow-downloads",
+            ]
+        )
+        == 0
+    )
+    assert len(captured) == 2
+    explicit_config = captured[1]
+    assert explicit_config.default_preset == "mlx-flux2-klein-edit@1"
+    assert explicit_config.default_backend == "mlx"
+    assert explicit_config.device == "mps"
+    assert explicit_config.cache_dir == cache
+    assert explicit_config.workspace_dir == workspace.resolve()
+    assert explicit_config.allow_downloads is True
+
+
 @pytest.mark.parametrize(
     ("preset", "simple_model"),
     (
+        ("dreamshaper-canny@1", "dreamshaper-canny@1"),
+        ("mlx-flux2-klein-edit@1", "mlx-flux2-klein-edit@1"),
         ("flux2-klein-edit@1", "flux2-klein-edit@1"),
         ("sdxl-canny-lite@1", "sdxl-canny-lite@1"),
     ),

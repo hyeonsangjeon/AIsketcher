@@ -6,19 +6,27 @@ preset’s license, files, cache destination, and estimated download size.
 
 ## Preset cards
 
-| Studio option | Versioned preset | Intended use | Approximate first download |
+| Studio / SDK option | Versioned preset | Intended use | First download |
 | --- | --- | --- | ---: |
 | Guided Sample | bundled fixture | learn the workflow | none |
-| Fast Edit · FLUX.2 Klein | `flux2-klein-edit@1` | photo restyling, flexible sketch interpretation, and instruction edits on a 16 GB NVIDIA T4 | about 16.2 GB |
-| Structure Lock · SDXL Canny Lite | `sdxl-canny-lite@1` | strict lines, lower-memory edge conditioning, and legacy replay | about 7.3 GB |
-| Structure Lock+ · SDXL Canny | `sdxl-canny@1` | full legacy ControlNet and strict Canny replay | about 9.4 GB |
+| Restored Classic Structure · DreamShaper 8 Canny | `dreamshaper-canny@1` | vivid sketch-to-illustration Canny line locking on Apple Silicon MPS and CUDA | 3.58 GB |
+| Apple Silicon MLX · FLUX.2 Klein Edit | `mlx-flux2-klein-edit@1` | native Metal/MLX 4-step reference editing on Apple Silicon (4-bit default, 8-bit option) | 15.98 GB |
+| Aesthetic XL · Juggernaut XL Canny | `juggernaut-xl-canny@1` | high-resolution fine-tuned SDXL Canny rendering replacing washed-out `sdxl-base-1.0` | 9.44 GB |
+| Fast Edit · FLUX.2 Klein (CUDA) | `flux2-klein-edit@1` | photo restyling, flexible sketch interpretation, and instruction edits on a 16 GB NVIDIA T4 | 16.23 GB |
+| Structure Lock · SDXL Canny Lite (Legacy) | `sdxl-canny-lite@1` | lower-memory legacy Canny replay of v0.2–v0.4 manifests | 7.26 GB |
+| Structure Lock+ · SDXL Canny (Legacy) | `sdxl-canny@1` | full legacy ControlNet and strict Canny replay | 9.44 GB |
 | Korean→English helper | pinned `facebook/m2m100_418M` adapter | protect recognized design terms, then prepare model-facing English while preserving Korean input | about 1.9 GB when absent |
 
-FLUX.2 Klein Edit is the concrete Fast Edit choice for new live studies. It
-uses the uploaded image as a reference and does not use Canny ControlNet, so it
-does not guarantee exact line locking. The two SDXL presets remain available
-as Structure Lock legacy paths. `auto` remains an API/configuration alias for
-FLUX.2 but is no longer presented as though it classified the input.
+`dreamshaper-canny@1` is the restored classic Canny default for vivid
+sketch-to-illustration rendering. `mlx-flux2-klein-edit@1` brings native
+four-step `FLUX.2 Klein` editing to Apple Silicon Metal/MLX and shares the
+exact pinned `FLUX.2-klein-4B` cache snapshot with `flux2-klein-edit@1`
+without needing `FLUX.2-small-decoder`. `juggernaut-xl-canny@1` provides a
+fine-tuned SDXL Canny alternative. Both FLUX.2 presets use the uploaded image
+as a reference and do not use Canny ControlNet, so they do not guarantee exact
+line locking. The two legacy SDXL Base presets remain available for manifest
+replay. `auto` remains an API/configuration alias for `flux2-klein-edit@1` but
+is no longer presented as though it classified the input.
 
 Sizes cover only the pinned, allow-listed files at the revisions below. Studio
 shows the model’s intended use, expected transfer, cache policy, device
@@ -41,28 +49,44 @@ a cache that will be moved to another machine.
 The curated image presets and local translation helper use immutable revisions
 of:
 
-| Preset | Role | Repository | Revision |
-| --- | --- | --- | --- |
-| FLUX.2 Klein Edit | base/edit | `black-forest-labs/FLUX.2-klein-4B` | `e7b7dc27f91deacad38e78976d1f2b499d76a294` |
-| FLUX.2 Klein Edit | decoder | `black-forest-labs/FLUX.2-small-decoder` | `a3efc24f613ef42d9428af62fdbd6f5fd8856c4a` |
-| SDXL Canny legacy | base | `stabilityai/stable-diffusion-xl-base-1.0` | `462165984030d82259a11f4367a4eed129e94a7b` |
-| SDXL Canny legacy | lite control | `diffusers/controlnet-canny-sdxl-1.0-small` | `edd85f64c5f87dfb6d73762949d9daca16389518` |
-| SDXL Canny legacy | quality control | `diffusers/controlnet-canny-sdxl-1.0` | `eb115a19a10d14909256db740ed109532ab1483c` |
-| Korean→English helper | translation | `facebook/m2m100_418M` | `55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636` |
+| Preset | Role | Repository | Revision | Download |
+| --- | --- | --- | --- | ---: |
+| DreamShaper 8 Canny (`dreamshaper-canny@1`) | base-sd15 | `Lykon/dreamshaper-8` | `a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917` | 2.13 GB |
+| DreamShaper 8 Canny (`dreamshaper-canny@1`) | controlnet-sd15 | `lllyasviel/sd-controlnet-canny` | `7f2f69197050967007f6bbd23ab5e52f0384162a` | 1.45 GB |
+| Juggernaut XL Canny (`juggernaut-xl-canny@1`) | base | `RunDiffusion/Juggernaut-XL-v9` | `cf419233522daa0b9ea36c3aff98fa2cab1fb0fb` | 6.94 GB |
+| Juggernaut XL Canny / SDXL Quality | controlnet | `diffusers/controlnet-canny-sdxl-1.0` | `eb115a19a10d14909256db740ed109532ab1483c` | 2.50 GB |
+| FLUX.2 Klein Edit (`mlx-flux2-klein-edit@1` & `flux2-klein-edit@1`) | base-edit | `black-forest-labs/FLUX.2-klein-4B` | `e7b7dc27f91deacad38e78976d1f2b499d76a294` | 15.98 GB |
+| FLUX.2 Klein Edit (`flux2-klein-edit@1`, CUDA) | decoder | `black-forest-labs/FLUX.2-small-decoder` | `a3efc24f613ef42d9428af62fdbd6f5fd8856c4a` | 0.25 GB |
+| SDXL Canny legacy | base | `stabilityai/stable-diffusion-xl-base-1.0` | `462165984030d82259a11f4367a4eed129e94a7b` | 6.94 GB |
+| SDXL Canny legacy | lite control | `diffusers/controlnet-canny-sdxl-1.0-small` | `edd85f64c5f87dfb6d73762949d9daca16389518` | 0.32 GB |
+| Korean→English helper | translation | `facebook/m2m100_418M` | `55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636` | ~1.90 GB |
 
 Image-model loading is restricted to SafeTensors with remote code disabled. A
 mutable branch name is not sufficient for a replayable preset. FLUX.2 Klein’s
-pinned weights are Apache-2.0; the legacy SDXL components retain their pinned
-upstream OpenRAIL terms. The Korean→English helper is MIT-licensed and uses its
-pinned PyTorch state dictionary through the weights-only loader; its license is
-shown separately from the selected image model's license during preparation.
+pinned weights are Apache-2.0; `Lykon/dreamshaper-8` and
+`RunDiffusion/Juggernaut-XL-v9` use CreativeML OpenRAIL-M,
+`lllyasviel/sd-controlnet-canny` uses OpenRAIL, and the legacy SDXL components
+retain their pinned upstream OpenRAIL++ terms. The Korean→English helper is
+MIT-licensed and uses its pinned PyTorch state dictionary through the
+weights-only loader; its license is shown separately from the selected image
+model's license during preparation.
 
-FLUX.2 Klein Edit resolves to at most 1024 × 1024, four steps, guidance 1.0,
-the Flow Match Euler scheduler, and reference-image control. The two SDXL
-presets resolve to 1024 × 1024, 30 steps, guidance 5.0, UniPC, and Canny
-ControlNet before an Advanced override. Structure strength resolves to 0.55
-for Loose, 0.75 for Balanced, and 0.95 for Faithful. These values belong to
-versioned presets and may change only under a new preset version.
+Resolved preset defaults before an Advanced override:
+
+- **`dreamshaper-canny@1`**: `768×768` (max `1024`), 35 steps, guidance `7.0`,
+  PNDM scheduler, aesthetic negative prompt, and Canny ControlNet.
+- **`mlx-flux2-klein-edit@1`** and **`flux2-klein-edit@1`**: up to `1024×1024`,
+  4 steps, guidance `1.0`, Flow Match Euler scheduler, and reference-image
+  control (`mlx-flux2-klein-edit@1` defaults to 4-bit quantization via
+  `Studio.from_preset`, with an explicit 8-bit option).
+- **`juggernaut-xl-canny@1`**: `1024×1024` (max `1536`), 30 steps, guidance
+  `6.5`, UniPC scheduler, aesthetic negative prompt, and Canny ControlNet.
+- **`sdxl-canny-lite@1`** and **`sdxl-canny@1`**: `1024×1024`, 30 steps,
+  guidance `5.0`, UniPC scheduler, and Canny ControlNet.
+
+Structure strength resolves to 0.55 for Loose, 0.75 for Balanced, and 0.95 for
+Faithful. These values belong to versioned presets and may change only under a
+new preset version.
 
 ## Cache behavior
 

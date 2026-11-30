@@ -1,0 +1,31 @@
+{
+  "schema": "aisketcher.demo-animation-provenance/v1",
+  "asset": "aisketcher-v05-demo.gif",
+  "asset_bytes": 1561037,
+  "asset_sha256": "3e8763d14dd2f8a76b9f38147a9b8629c4c6a199bfe4f4f0c1db2f2e6e6355aa",
+  "dimensions": [
+    720,
+    405
+  ],
+  "duration_seconds": 18.0,
+  "fps": 1.11,
+  "hardware": "Apple M6 (Mac18,5, 12-core GPU, 24 GB Unified Memory, Metal 4)",
+  "real_outputs_used": {
+    "source_sketch": "docs/assets/pocket-kingdom/source.png",
+    "dreamshaper_preset": "dreamshaper-canny@1",
+    "dreamshaper_recipe_sha256": "8be26d71cf2eff1722c4d6a16f4298dd39f1ebcb17cb98b38a2af77763e56dd1",
+    "mlx_preset": "mlx-flux2-klein-edit@1",
+    "mlx_quantize": 4,
+    "mlx_recipe_sha256": "22077972193e2a1e01365a3858fa925e7a0d1a5efab8cb1afc3d7bf753ad6226",
+    "seeds": [
+      6764547109648557242,
+      6854547109648557242,
+      6634547109688557242,
+      6764547109648557243
+    ]
+  },
+  "private_user_data_present": false,
+  "license_notice": "../../ARTWORK_LICENSE.md",
+  "frame_count": 20,
+  "chrome_rgba_buffer_mb": 22.2
+}

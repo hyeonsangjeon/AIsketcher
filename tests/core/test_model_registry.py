@@ -23,6 +23,9 @@ def test_registry_contains_the_2026_refresh_profiles() -> None:
     assert tuple(CURATED_MODEL_PROFILES) == (
         "auto",
         "flux2-klein-4b",
+        "mlx-flux2-klein-4b",
+        "dreamshaper-canny-v8",
+        "juggernaut-xl-canny",
         "z-image-turbo-union-lite",
         "qwen-image-edit-quality",
         "sdxl-canny-legacy",
@@ -49,6 +52,9 @@ def test_every_artifact_has_immutable_revision_and_verified_payloads() -> None:
         "sdxl-base-1.0",
         "sdxl-canny-small",
         "sdxl-canny-quality",
+        "dreamshaper-8",
+        "sd15-canny",
+        "juggernaut-xl-v9",
     }
     for key, artifact in MODEL_ARTIFACTS.items():
         assert key == artifact.artifact_id
@@ -67,7 +73,10 @@ def test_every_artifact_has_immutable_revision_and_verified_payloads() -> None:
 
 def test_zero_click_policy_is_stricter_than_general_registry_inclusion() -> None:
     profiles = zero_click_profiles()
-    assert tuple(profile.profile_id for profile in profiles) == ("flux2-klein-4b",)
+    assert tuple(profile.profile_id for profile in profiles) == (
+        "flux2-klein-4b",
+        "mlx-flux2-klein-4b",
+    )
 
     for profile in profiles:
         assert profile.license_ids == ("apache-2.0",)

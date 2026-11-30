@@ -305,6 +305,9 @@ def runtime(torch: Any = FakeTorch) -> _DiffusersRuntime:
         auto_txt2img_cls=FakeAutoText,
         auto_img2img_cls=FakeAutoImage,
         scheduler_cls=FakeSchedulerClass,
+        sd15_txt2img_cls=FakePipeline,
+        sd15_img2img_cls=FakePipeline,
+        pndm_scheduler_cls=FakeSchedulerClass,
     )
 
 
@@ -346,7 +349,7 @@ def test_loader_fetches_only_fp16_safetensors_for_requested_pipeline() -> None:
     FakeControlNet.load_calls.clear()
     backend = DiffusersBackend(device="mps", local_files_only=False)
     backend._runtime = runtime()
-    studio = Studio(backend)
+    studio = Studio(backend, preset="sdxl-canny-lite@1")
     studio.explore(
         studio.prepare(sketch(), max_side=96),
         intent=Intent("paper castle"),

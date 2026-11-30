@@ -6,7 +6,7 @@ Studio code, console command, and reviewed Guided Sample are packaged in the
 base wheel; the `demo` extra adds the Gradio runtime needed to launch them.
 
 ```bash
-python -m pip install "aisketcher[demo]==0.4.0"
+python -m pip install "aisketcher[demo]==0.5.0"
 aisketcher init  # First run only; omit when settings already exist.
 aisketcher studio
 ```
@@ -53,13 +53,16 @@ preserve generation order, and let you enlarge any input or result.
 After picking a direction, choose **Refine this direction**,
 **Try another direction**, or **Finalize & export**.
 
-Simple starts with the T4-validated `flux2-klein-edit@1` **Fast Edit** preset.
-FLUX.2 Klein uses the uploaded image as a reference for fast sketch
-interpretation and semantic edits; it is not a ControlNet and does not
-guarantee line locking. A compact model choice explains what each option is
-best for and whether its pinned files are already cached. Project
-configuration and Advanced controls remain available in the Advanced view, but
-cannot silently change the Simple model or output choice.
+Simple starts with the restored `dreamshaper-canny@1` **Classic Structure**
+preset (3.58 GB, CUDA and Apple Silicon MPS) so first-run sketches keep vivid
+detail and faithful line structure without downloading 16 GB weights first. You
+can also select `mlx-flux2-klein-edit@1` (Apple Silicon MLX 4-bit),
+`flux2-klein-edit@1` (CUDA Fast Edit), `juggernaut-xl-canny@1` (Aesthetic XL),
+or legacy SDXL Canny presets directly from the compact model selector. A compact
+model choice explains what each option is best for and whether its pinned files
+are already cached. Project configuration and Advanced controls remain available
+in the Advanced view, but cannot silently change the Simple model or output
+choice.
 
 Raw seeds, legacy Canny parameters, steps, and guidance are intentionally
 absent from the default view.

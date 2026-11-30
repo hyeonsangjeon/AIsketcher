@@ -58,6 +58,8 @@ nav:
       - Simple and Advanced: studio/simple-advanced.md
       - Models and cache: studio/models-cache.md
   - Guides:
+      - Apple Silicon MLX: guides/mlx-apple-silicon.md
+      - MCP server for agents: guides/mcp.md
       - Seeds and output counts: guides/seeds.md
       - Migrate from 0.0.x: guides/migration.md
       - Privacy and assets: guides/privacy.md
@@ -65,6 +67,7 @@ nav:
   - Release:
       - Changelog: changelog.md
       - 2026 model and Studio refresh: roadmap/2026-model-and-studio-refresh.md
+      - 0.5.0 release notes: releases/0.5.0.md
       - 0.4.0 release notes: releases/0.4.0.md
       - 0.3.0 release notes: releases/0.3.0.md
       - 0.2.1 release notes: releases/0.2.1.md

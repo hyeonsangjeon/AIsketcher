@@ -41,7 +41,7 @@ _CONFIG_KEYS = frozenset(
         "allow_downloads",
     }
 )
-_DEVICES = frozenset({"auto", "cuda", "mps", "cpu"})
+_DEVICES = frozenset({"auto", "cuda", "mps", "mlx", "cpu"})
 _OUTPUT_COUNTS = frozenset({1, 4, 8})
 _LANGUAGES = frozenset({"en", "ko"})
 _KEY_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -57,7 +57,7 @@ class AIsketcherConfig:
     """
 
     schema_version: int = CONFIG_SCHEMA_VERSION
-    preset: str = "flux2-klein-edit@1"
+    preset: str = "dreamshaper-canny@1"
     device: str = "auto"
     output_count: int = 1
     seed_mode: SeedMode | str = SeedMode.SCOUT
@@ -83,7 +83,7 @@ class AIsketcherConfig:
 
         device = _require_string(self.device, "device").lower()
         if device not in _DEVICES:
-            raise ValidationError("device must be auto, cuda, mps, or cpu")
+            raise ValidationError("device must be auto, cuda, mps, mlx, or cpu")
         object.__setattr__(self, "device", device)
 
         if isinstance(self.output_count, bool) or self.output_count not in _OUTPUT_COUNTS:

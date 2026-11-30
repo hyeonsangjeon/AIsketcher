@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__version__ = "0.5.0"
+
 from .backends import (
     Backend,
     DiffusersBackend,
@@ -36,6 +38,14 @@ from .flux2_backend import (
     Flux2KleinModelConfig,
     Flux2KleinSettings,
     Flux2Progress,
+)
+from .mcp_server import McpServer, McpServerConfig, run_stdio_server
+from .mlx_backend import (
+    MlxFluxBackend,
+    MlxFluxModelConfig,
+    MlxFluxSettings,
+    MlxGenerationCancelled,
+    MlxProgress,
 )
 from .model_registry import (
     CURATED_MODEL_PROFILES,
@@ -105,8 +115,6 @@ from .prompt_normalization import (
 from .studio import Studio
 from .study import Study
 
-__version__ = "0.4.0"
-
 __all__ = [
     "AIsketcherError",
     "AIsketcherConfig",
@@ -144,6 +152,13 @@ __all__ = [
     "M2M100_KO_EN_MAX_INPUT_TOKENS",
     "M2M100_KO_EN_WEIGHTS_SHA256",
     "M2M100KoreanEnglishTranslator",
+    "McpServer",
+    "McpServerConfig",
+    "MlxFluxBackend",
+    "MlxFluxModelConfig",
+    "MlxFluxSettings",
+    "MlxGenerationCancelled",
+    "MlxProgress",
     "ModelReference",
     "ModelArtifact",
     "ModelStatus",
@@ -194,6 +209,7 @@ __all__ = [
     "load_config_file",
     "normalize_prompt",
     "prepare",
+    "run_stdio_server",
     "save_config",
     "zero_click_profiles",
 ]

@@ -43,8 +43,10 @@ _EXPORTABLE_BACKEND_METADATA_KEYS = frozenset(
         "algorithm",
         "backend",
         "device",
+        "mlx_peak_memory_mb",
         "mps_isolated",
         "mps_retries",
+        "quantize",
         "sequential",
         "shared_pipeline_components",
         "vae_dtype",
@@ -276,7 +278,7 @@ def runtime_versions(backend: str) -> dict[str, str]:
     try:
         package_version = metadata.version("AIsketcher")
     except metadata.PackageNotFoundError:
-        package_version = "0.4.0"
+        package_version = "0.5.0"
     versions = {
         "aisketcher": package_version,
         "python": platform.python_version(),
@@ -287,6 +289,12 @@ def runtime_versions(backend: str) -> dict[str, str]:
     }
     if backend in {"diffusers", "flux2-klein"}:
         for distribution in ("diffusers", "torch", "transformers"):
+            try:
+                versions[distribution] = metadata.version(distribution)
+            except metadata.PackageNotFoundError:
+                versions[distribution] = "unavailable"
+    elif backend == "mlx-flux2-klein":
+        for distribution in ("mlx", "mflux", "transformers"):
             try:
                 versions[distribution] = metadata.version(distribution)
             except metadata.PackageNotFoundError:

@@ -83,10 +83,23 @@ STUDIO_JS = """
 """
 
 AUTO_MODEL = "auto"
+DREAMSHAPER_PRESET = "dreamshaper-canny@1"
+MLX_FLUX_PRESET = "mlx-flux2-klein-edit@1"
 FLUX_PRESET = "flux2-klein-edit@1"
+JUGGERNAUT_PRESET = "juggernaut-xl-canny@1"
 LITE_PRESET = "sdxl-canny-lite@1"
 QUALITY_PRESET = "sdxl-canny@1"
-PACKAGED_PRESETS = frozenset({FLUX_PRESET, LITE_PRESET, QUALITY_PRESET})
+FLUX_REFERENCE_PRESETS = frozenset({FLUX_PRESET, MLX_FLUX_PRESET})
+PACKAGED_PRESETS = frozenset(
+    {
+        DREAMSHAPER_PRESET,
+        MLX_FLUX_PRESET,
+        FLUX_PRESET,
+        JUGGERNAUT_PRESET,
+        LITE_PRESET,
+        QUALITY_PRESET,
+    }
+)
 DEFAULT_PROFILE = "graphic_design"
 DEFAULT_LOCKS = ("structure",)
 OUTPUT_CHOICES = (("1", 1), ("4", 4), ("8", 8))
@@ -173,7 +186,10 @@ def _lock_choices(language: str) -> list[tuple[str, str]]:
 
 def _model_choices(language: str) -> list[tuple[str, str]]:
     return [
+        (text(language, "model_dreamshaper"), DREAMSHAPER_PRESET),
+        (text(language, "model_mlx_flux"), MLX_FLUX_PRESET),
         (text(language, "model_flux"), FLUX_PRESET),
+        (text(language, "model_juggernaut"), JUGGERNAUT_PRESET),
         (text(language, "model_lite"), LITE_PRESET),
         (text(language, "model_quality"), QUALITY_PRESET),
     ]
@@ -379,7 +395,10 @@ def _model_plan(
 ) -> str:
     keys = {
         AUTO_MODEL: "model_plan_auto",
+        DREAMSHAPER_PRESET: "model_plan_dreamshaper",
+        MLX_FLUX_PRESET: "model_plan_mlx_flux",
         FLUX_PRESET: "model_plan_flux",
+        JUGGERNAUT_PRESET: "model_plan_juggernaut",
         LITE_PRESET: "model_plan_lite",
         QUALITY_PRESET: "model_plan_quality",
     }
@@ -430,8 +449,12 @@ def _preset_generation_defaults(preset: str) -> tuple[bool, int, float]:
     """Return Canny, step, and CFG defaults for a concrete or Auto selection."""
 
     canonical, _ = _preset_selection("en", preset)
-    if canonical == FLUX_PRESET:
+    if canonical in FLUX_REFERENCE_PRESETS:
         return False, 4, 1.0
+    if canonical == DREAMSHAPER_PRESET:
+        return True, 35, 7.0
+    if canonical == JUGGERNAUT_PRESET:
+        return True, 30, 6.5
     return True, 30, 5.0
 
 
@@ -443,17 +466,17 @@ def _recipe_control_state(
 
     canonical, _ = _preset_selection(language, preset)
     _canny, steps, guidance = _preset_generation_defaults(canonical)
-    locked = canonical == FLUX_PRESET
+    locked = canonical in FLUX_REFERENCE_PRESETS
     if normalize_language(language) == "ko":
         locked_steps = "검증된 FLUX.2 Klein 품질 프로필은 4단계로 고정됩니다."
         locked_guidance = "검증된 FLUX.2 Klein 품질 프로필은 CFG 1로 고정됩니다."
-        editable_steps = "레거시 SD/ControlNet 프로필의 추론 단계를 조정합니다."
-        editable_guidance = "레거시 SD/ControlNet 프로필의 CFG 값을 조정합니다."
+        editable_steps = "Canny ControlNet 프로필의 추론 단계를 조정합니다."
+        editable_guidance = "Canny ControlNet 프로필의 CFG 값을 조정합니다."
     else:
         locked_steps = "The validated FLUX.2 Klein quality profile is locked to 4 steps."
         locked_guidance = "The validated FLUX.2 Klein quality profile is locked to CFG 1."
-        editable_steps = "Adjust inference steps for the legacy SD/ControlNet profile."
-        editable_guidance = "Adjust CFG for the legacy SD/ControlNet profile."
+        editable_steps = "Adjust inference steps for the Canny ControlNet profile."
+        editable_guidance = "Adjust CFG for the Canny ControlNet profile."
     return (
         steps,
         guidance,
@@ -465,7 +488,7 @@ def _recipe_control_state(
 
 def _canny_info(language: str, preset: str) -> str:
     canonical, _ = _preset_selection(language, preset)
-    key = "canny_info_flux" if canonical == FLUX_PRESET else "canny_info"
+    key = "canny_info_flux" if canonical in FLUX_REFERENCE_PRESETS else "canny_info"
     return text(language, key)
 
 
@@ -514,8 +537,9 @@ def _generation_args_for_view(values: Sequence[Any]) -> tuple[Any, ...]:
     else:
         preset, _ = _preset_selection(state.language, str(resolved[5]))
         resolved[5] = preset
-        _canny, steps, guidance = _preset_generation_defaults(preset)
-        if preset == FLUX_PRESET:
+        canny, steps, guidance = _preset_generation_defaults(preset)
+        if preset in FLUX_REFERENCE_PRESETS:
+            resolved[9] = canny
             resolved[10] = steps
             resolved[11] = guidance
     return tuple(resolved)
@@ -561,8 +585,8 @@ def build_app(
     controller: AppController | None = None,
     *,
     language: str = "en",
-    default_preset: str = FLUX_PRESET,
-    default_simple_model: str = FLUX_PRESET,
+    default_preset: str = DREAMSHAPER_PRESET,
+    default_simple_model: str = DREAMSHAPER_PRESET,
     default_output_count: int = 1,
     default_seed_mode: str = "scout",
     default_seed: int | None = None,

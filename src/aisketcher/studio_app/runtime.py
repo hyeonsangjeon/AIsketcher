@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import gc
 import importlib
+import importlib.util
 import inspect
 import json
 import math
 import os
+import platform
 import re
 import secrets
 import shutil
@@ -63,7 +65,24 @@ _PROCESS_GENERATION_LOCK = threading.Lock()
 _PROCESS_GENERATION_STATE_LOCK = threading.RLock()
 _PROCESS_ACTIVE_GENERATION_SESSIONS: set[str] = set()
 DEFAULT_CROSS_PROCESS_LEASE_TIMEOUT_SECONDS = 60 * 60
+DREAMSHAPER_PRESET_PREFIX = "dreamshaper-canny@"
+JUGGERNAUT_PRESET_PREFIX = "juggernaut-xl-canny@"
+MLX_FLUX2_KLEIN_PRESET_PREFIX = "mlx-flux2-klein-edit@"
 FLUX2_KLEIN_PRESET_PREFIX = "flux2-klein-edit@"
+
+
+def _profile_id(preset: str) -> str:
+    """Map a packaged preset name to its curated registry profile ID."""
+
+    if preset.startswith(DREAMSHAPER_PRESET_PREFIX):
+        return "dreamshaper-canny-v8"
+    if preset.startswith(JUGGERNAUT_PRESET_PREFIX):
+        return "juggernaut-xl-canny"
+    if preset.startswith(MLX_FLUX2_KLEIN_PRESET_PREFIX):
+        return "mlx-flux2-klein-4b"
+    if preset.startswith(FLUX2_KLEIN_PRESET_PREFIX):
+        return "flux2-klein-4b"
+    return "sdxl-canny-legacy"
 
 
 def _file_sha256(path: Path) -> str:
@@ -101,15 +120,20 @@ class LocalHardware:
     cuda_available: bool = False
     cuda_vram_bytes: int | None = None
     mps_available: bool = False
+    mlx_available: bool = False
 
 
 def _probe_local_hardware() -> LocalHardware:
-    """Inspect an already installed Torch runtime without importing Diffusers."""
+    """Inspect installed runtimes without importing Diffusers, MLX, or mflux."""
 
+    mlx_available = (
+        importlib.util.find_spec("mlx") is not None
+        and importlib.util.find_spec("mflux") is not None
+    )
     try:
         torch = importlib.import_module("torch")
     except ImportError:
-        return LocalHardware()
+        return LocalHardware(mlx_available=mlx_available)
     cuda = getattr(torch, "cuda", None)
     cuda_available = bool(cuda is not None and cuda.is_available())
     cuda_vram_bytes: int | None = None
@@ -125,6 +149,7 @@ def _probe_local_hardware() -> LocalHardware:
         cuda_available=cuda_available,
         cuda_vram_bytes=cuda_vram_bytes,
         mps_available=mps_available,
+        mlx_available=mlx_available,
     )
 
 
@@ -1177,7 +1202,7 @@ def _effective_generation_recipe(
     the UI.
     """
 
-    if preset.startswith(FLUX2_KLEIN_PRESET_PREFIX):
+    if preset.startswith((FLUX2_KLEIN_PRESET_PREFIX, MLX_FLUX2_KLEIN_PRESET_PREFIX)):
         return 4, 1.0
     return int(steps), float(guidance)
 
@@ -1330,8 +1355,8 @@ class AppController:
         self._host_lease = _CrossProcessFileLease(lease_path)
         self._host_lease_timeout_seconds = lease_timeout
         self.guided = GuidedSampleCatalog(guided_root)
-        if generation_device not in {None, "auto", "cuda", "mps", "cpu"}:
-            raise ValueError("generation_device must be auto, cuda, mps, cpu, or None")
+        if generation_device not in {None, "auto", "cuda", "mps", "mlx", "cpu"}:
+            raise ValueError("generation_device must be auto, cuda, mps, mlx, cpu, or None")
         self.generation_device = generation_device
         self._hardware_probe = hardware_probe or _probe_local_hardware
         self._operation_lock = threading.RLock()
@@ -1392,33 +1417,96 @@ class AppController:
             return
         hardware = self._hardware_probe()
         korean = normalize_language(language) == "ko"
-        resolved_device = (
-            "cuda"
-            if device == "auto" and hardware.cuda_available
-            else "mps"
-            if device == "auto" and hardware.mps_available
-            else "cpu"
-            if device == "auto"
-            else device
-        )
+        is_mlx = preset.startswith(MLX_FLUX2_KLEIN_PRESET_PREFIX)
+        is_flux = preset.startswith(FLUX2_KLEIN_PRESET_PREFIX)
+        apple_silicon = platform.system() == "Darwin" and platform.machine() == "arm64"
+
+        if is_mlx:
+            if device == "cpu":
+                raise StudioAppError(
+                    "이 Studio는 CPU 실시간 생성을 지원하지 않습니다. 모델 없이 가이드 "
+                    "샘플을 사용하거나 Apple Silicon(macOS arm64) 또는 CUDA GPU 환경에서 "
+                    "다시 실행하세요."
+                    if korean
+                    else "This Studio does not support live CPU generation. Use the model-free "
+                    "Guided Sample or run it on Apple Silicon (macOS arm64) or a CUDA GPU."
+                )
+            if device == "cuda":
+                raise StudioAppError(
+                    "MLX FLUX.2 Klein은 Apple Silicon MLX 전용입니다. CUDA GPU에서는 "
+                    "FLUX.2 Klein (CUDA) 또는 DreamShaper 8 Canny를 선택하세요."
+                    if korean
+                    else "MLX FLUX.2 Klein runs on Apple Silicon MLX, not CUDA. Select "
+                    "FLUX.2 Klein (CUDA) or DreamShaper 8 Canny for a CUDA GPU."
+                )
+            if not apple_silicon:
+                raise StudioAppError(
+                    "MLX FLUX.2 Klein은 Apple Silicon(macOS arm64)에서만 사용할 수 있어 "
+                    "모델 다운로드를 시작하지 않았습니다. CUDA 환경에서는 FLUX.2 Klein (CUDA) "
+                    "또는 DreamShaper 8 Canny를 선택하거나 가이드 샘플을 사용하세요."
+                    if korean
+                    else "MLX FLUX.2 Klein requires Apple Silicon (macOS arm64), so "
+                    "AIsketcher did not start the download. Select FLUX.2 Klein (CUDA), "
+                    "DreamShaper 8 Canny, or the model-free Guided Sample."
+                )
+            if not hardware.mlx_available:
+                raise StudioAppError(
+                    "MLX FLUX.2 Klein을 사용하려면 Python 3.11+ 환경에서 "
+                    "`pip install 'aisketcher[mlx]'`가 필요합니다. 런타임이 없어 "
+                    "모델 다운로드를 시작하지 않았습니다."
+                    if korean
+                    else "MLX FLUX.2 Klein requires `pip install 'aisketcher[mlx]'` "
+                    "(Python 3.11+ on Apple Silicon), so AIsketcher did not start the "
+                    "15.98 GB download."
+                )
+            resolved_device = "mlx"
+        else:
+            resolved_device = (
+                "cuda"
+                if device == "auto" and hardware.cuda_available
+                else "mps"
+                if device == "auto" and hardware.mps_available
+                else "cpu"
+                if device == "auto"
+                else device
+            )
 
         if resolved_device == "cpu":
             raise StudioAppError(
                 "이 Studio는 CPU 실시간 생성을 지원하지 않습니다. 모델 없이 가이드 "
-                "샘플을 사용하거나 CUDA GPU 환경에서 다시 실행하세요."
+                "샘플을 사용하거나 CUDA GPU 또는 Apple Silicon MPS 환경에서 다시 실행하세요."
                 if korean
                 else "This Studio does not support live CPU generation. Use the model-free "
-                "Guided Sample or run it on a CUDA GPU."
+                "Guided Sample or run it on a CUDA GPU or Apple Silicon MPS."
             )
 
-        is_flux = preset.startswith(FLUX2_KLEIN_PRESET_PREFIX)
+        if resolved_device == "mlx" and not is_mlx:
+            if not is_flux:
+                raise StudioAppError(
+                    "MLX 장치는 FLUX.2 Klein MLX 프리셋에만 사용할 수 있습니다. "
+                    "Canny 프리셋에는 auto 또는 mps를 선택하세요."
+                    if korean
+                    else "The MLX device is only supported for FLUX.2 Klein MLX presets. "
+                    "Select auto or mps for Canny presets."
+                )
+            if not apple_silicon:
+                raise StudioAppError(
+                    "MLX FLUX.2 Klein은 Apple Silicon(macOS arm64)에서만 사용할 수 있어 "
+                    "모델 다운로드를 시작하지 않았습니다."
+                    if korean
+                    else "MLX FLUX.2 Klein requires Apple Silicon (macOS arm64), so "
+                    "AIsketcher did not start the download."
+                )
+
         if is_flux and resolved_device == "mps":
             raise StudioAppError(
                 "FLUX.2 Klein의 MPS 경로는 검증되지 않았으므로 16 GB 모델을 받지 "
-                "않았습니다. 모델 없는 가이드 샘플을 사용하거나 CUDA GPU를 선택하세요."
+                "않았습니다. Apple Silicon MLX 프리셋, DreamShaper 8 Canny 또는 가이드 "
+                "샘플을 사용하거나 CUDA GPU를 선택하세요."
                 if korean
                 else "FLUX.2 Klein is not validated on MPS, so AIsketcher did not start the "
-                "16 GB download. Use the model-free Guided Sample or select a CUDA GPU."
+                "16 GB download. Use the Apple Silicon MLX preset, DreamShaper 8 Canny, "
+                "or the model-free Guided Sample, or select a CUDA GPU."
             )
 
         if resolved_device == "mps" and not hardware.mps_available:
@@ -1440,7 +1528,7 @@ class AppController:
                 "download. The model-free Guided Sample is available now."
             )
 
-        profile_id = "flux2-klein-4b" if is_flux else "sdxl-canny-legacy"
+        profile_id = _profile_id(preset)
         minimum_vram_bytes = get_model_profile(profile_id).minimum_vram_gb * 1_000_000_000
         if (
             needs_cuda
@@ -1948,7 +2036,9 @@ class AppController:
             normalized = self._normalize_model_prompt(
                 prompt,
                 language=state.language,
-                enhance_for_design_edit=preset.startswith("flux2-klein-edit@"),
+                enhance_for_design_edit=preset.startswith(
+                    (FLUX2_KLEIN_PRESET_PREFIX, MLX_FLUX2_KLEIN_PRESET_PREFIX)
+                ),
                 operation_event=operation_event,
             )
             model_prompt = normalized.require_model_prompt()

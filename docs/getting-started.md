@@ -6,29 +6,30 @@ and command are shown consistently as lowercase `aisketcher`.
 ## 1. Open a real study with no model
 
 ```bash
-python -m pip install "aisketcher==0.4.0"
+python -m pip install "aisketcher==0.5.0"
 aisketcher try
 ```
 
 This is the shortest useful first run. It opens a bilingual local tour of the
-bundled, hash-verified study and requires no GPU, internet connection, Torch, Diffusers, or
+bundled, hash-verified study and requires no GPU, internet connection, Torch, Diffusers, MLX, or
 Gradio. Select each direction to inspect its seed and recorded evidence. Press
 `Ctrl+C` when finished.
 
 ## 2. Choose the layer you need
 
-=== "Core SDK"
+=== "Core SDK + MCP"
 
     ```bash
-    python -m pip install "aisketcher==0.4.0"
+    python -m pip install "aisketcher==0.5.0"
     ```
 
-    Preparation, studies, lineage, export, replay, and the zero-download tour.
+    Preparation, studies, lineage, export, replay, `aisketcher try`, and the
+    zero-dependency stdio MCP server (`aisketcher mcp`).
 
 === "Studio"
 
     ```bash
-    python -m pip install "aisketcher[demo]==0.4.0"
+    python -m pip install "aisketcher[demo]==0.5.0"
     aisketcher init
     aisketcher studio
     ```
@@ -36,16 +37,27 @@ Gradio. Select each direction to inspect its seed and recorded evidence. Press
     Adds Gradio and the full local interface. The Guided Study still needs no
     model.
 
+=== "Apple Silicon MLX"
+
+    ```bash
+    python -m pip install "aisketcher[mlx]==0.5.0"
+    ```
+
+    Adds native `mlx` and `mflux` on macOS `arm64` for 4-step
+    `mlx-flux2-klein-edit@1` (4-bit default / 8-bit option). See the
+    [Apple Silicon MLX guide](guides/mlx-apple-silicon.md).
+
 === "Local generation"
 
     ```bash
-    python -m pip install "aisketcher[local,demo]==0.4.0"
+    python -m pip install "aisketcher[local,demo]==0.5.0"
     aisketcher init
     aisketcher studio
     ```
 
-    Adds Torch, Diffusers, and the pinned local runtimes. Model files are not
-    bundled and are downloaded only after review and confirmation.
+    Adds Torch, Diffusers, and the pinned local runtimes (`dreamshaper-canny@1`,
+    `juggernaut-xl-canny@1`, `flux2-klein-edit@1`, and legacy SDXL Canny). Model
+    files are not bundled and are downloaded only after review and confirmation.
 
 `aisketcher init` creates a versioned YAML settings ledger and protects an
 existing file. Use `--path` for a project file or `--force` only after reviewing
@@ -53,12 +65,18 @@ what will be replaced. See [Configuration](reference/configuration.md).
 
 ## 3. Choose a concrete model role
 
-- **Fast Edit · FLUX.2 Klein** is for photo restyling, flexible sketch
-  interpretation, and instruction edits. It is four-step and T4-validated, but
-  it is reference-image editing—not Canny—and cannot promise exact line locks.
-- **Structure Lock · SDXL Canny Lite** is the lower-memory legacy fallback when
-  preserving line/Canny structure matters more than modern edit quality.
-- **Structure Lock+ · SDXL Canny** uses the full legacy ControlNet.
+- **Restored Classic Structure · `dreamshaper-canny@1`** (3.58 GB) restores
+  vivid sketch-to-illustration Canny rendering on Apple Silicon MPS and CUDA.
+- **Apple Silicon MLX · `mlx-flux2-klein-edit@1`** (15.98 GB) runs four-step
+  `FLUX.2 Klein` natively on Apple Silicon Metal/MLX without CUDA (4-bit
+  default, 8-bit option). It is reference-image editing—not Canny.
+- **Aesthetic XL · `juggernaut-xl-canny@1`** (9.44 GB) pairs fine-tuned
+  Juggernaut XL v9 with SDXL Canny ControlNet.
+- **Fast Edit (CUDA) · `flux2-klein-edit@1`** (16.23 GB) is four-step and
+  T4-validated for photo restyling, flexible sketch interpretation, and
+  instruction edits on CUDA.
+- **Legacy Replay · `sdxl-canny-lite@1` / `sdxl-canny@1`** remain pinned for
+  strict replay of v0.2–v0.4 manifests.
 
 The former `Auto` label did not classify inputs: every route selected FLUX.2.
 Version 0.4 therefore exposes the concrete model instead. Modern structure and
@@ -125,6 +143,8 @@ deterministic test double, not a creative model result.
 
 ## Next
 
+- Run native Apple Silicon MLX in the [Apple Silicon MLX guide](guides/mlx-apple-silicon.md).
+- Connect Claude Code, Codex CLI, or Copilot CLI via the [MCP server guide](guides/mcp.md).
 - Learn the [design-lineage model](concepts/design-lineage.md).
 - Read the [complete SDK workflow](sdk/workflow.md).
 - Understand [strict and compatible replay](sdk/export-replay.md).

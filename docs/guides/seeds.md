@@ -165,3 +165,32 @@ The current study uses the reviewed metadata-free source. The separate legacy
 showcase JPEG is not claimed as the recorded seed's output; the embedded cell
 image above is the verified execution evidence. See the bundle's
 [provenance contract](../assets/heritage-seed-study/README.md).
+
+### v0.5 visual restoration check at heritage seed `6764547109648557242`
+
+Version 0.5.0 re-verified the exact heritage seed `6764547109648557242` (plus
+its three explicit companion scout seeds `6854547109648557242`,
+`6634547109688557242`, and `6764547109648557243`) on Apple M6 (`768×576`,
+Canny `140/160`) across both restored **`dreamshaper-canny@1`** and native
+Apple Silicon **`mlx-flux2-klein-edit@1`** (4-bit default). Both presets passed
+`Studio.replay(..., mode="strict")` with zero drift.
+
+<figure class="canonical-source">
+  <img
+    src="../../assets/v05-quality-qa/seed-6764547109648557242-comparison.png"
+    alt="Five-panel comparison at heritage seed 6764547109648557242: Input Sketch, 2023 Lykon/DreamShaper, v0.2–v0.4 SDXL Base regression, v0.5 DreamShaper 8 Canny, and v0.5 MLX FLUX.2 4-bit"
+    data-lightbox
+    data-caption="v0.5 heritage-seed verification: side-by-side comparison at seed 6764547109648557242 across 2023 DreamShaper, v0.2–v0.4 SDXL Base regression, v0.5 DreamShaper 8 Canny, and v0.5 MLX FLUX.2 4-bit"
+  >
+  <figcaption>
+    Same exact heritage seed <code>6764547109648557242</code> (768×576, Canny
+    140/160): Input Sketch · 2023 Lykon/DreamShaper · v0.2–v0.4 SDXL Base
+    regression · v0.5 <code>dreamshaper-canny@1</code> · v0.5
+    <code>mlx-flux2-klein-edit@1</code> (4-bit).
+  </figcaption>
+</figure>
+
+Inspect the complete SHA-256 visual QA ledger in
+[`docs/assets/v05-quality-qa/provenance.json`](../assets/v05-quality-qa/provenance.json)
+and the full four-seed contact sheets and measured Apple M6 timings in the
+[Apple Silicon MLX guide](mlx-apple-silicon.md).

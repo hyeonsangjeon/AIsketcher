@@ -3,6 +3,52 @@
 This page tracks user-visible package changes. PyPI is the source of truth for
 whether a listed version is publicly available.
 
+## 0.5.0
+
+Version 0.5.0 restores AIsketcher's vivid classic sketch-to-illustration Canny
+quality, introduces a native Apple Silicon MLX backend with measured Apple M6
+benchmarks, and ships a zero-dependency stdio MCP server for coding and design
+agents.
+
+### Added
+
+- `dreamshaper-canny@1` (*Restored Classic Structure*, 3.58 GB: pinned
+  `Lykon/dreamshaper-8` + `lllyasviel/sd-controlnet-canny`, 35-step PNDM,
+  guidance 7.0, fp32 VAE) and `juggernaut-xl-canny@1` (*Aesthetic XL*, 9.44 GB:
+  pinned `RunDiffusion/Juggernaut-XL-v9` + `diffusers/controlnet-canny-sdxl-1.0`,
+  30-step UniPC) with full SHA-256 runtime file verification;
+- native Apple Silicon MLX backend (`MlxFluxBackend`) and curated
+  `mlx-flux2-klein-edit@1` preset (15.98 GB, Apache-2.0, 4-bit default and
+  8-bit option) installed via `pip install "aisketcher[mlx]==0.5.0"`, reusing
+  `PresetManager`'s SHA-256-verified local cache;
+- zero-dependency stdio MCP server (`aisketcher mcp` /
+  `python -m aisketcher.mcp_server`) exposing 6 tools
+  (`aisketcher_list_presets`, `aisketcher_prepare_sketch`,
+  `aisketcher_explore_seeds`, `aisketcher_vary_candidate`,
+  `aisketcher_inspect_manifest`, `aisketcher_replay_manifest`) with
+  `--workspace-dir` path containment and offline-by-default execution;
+- 18-second animated demo GIF (`docs/assets/aisketcher-v05-demo.gif`, 1.49 MiB,
+  720×405, 20 variable-delay frames, metadata-free) and Apple M6 five-panel / four-seed visual QA
+  comparison assets;
+- large-video CI and distribution guards rejecting committed/packaged raw video
+  files (`.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`) and GIFs above 5 MiB.
+
+### Changed
+
+- `dreamshaper-canny@1` replaces raw `sdxl-base-1.0` as the restored classic
+  Structure default while keeping `sdxl-canny-lite@1` and `sdxl-canny@1`
+  pinned for strict legacy replay;
+- `aisketcher init` and `AIsketcherConfig` accept `device: mlx` and the new
+  v0.5 presets;
+- CI pinned `studio-browser` Playwright Chromium regression runs to
+  `ubuntu-24.04` and incorporated Dependabot SHA updates (#19, #20, #21) for
+  `actions/upload-artifact`, `actions/download-artifact`, and
+  `actions/deploy-pages`.
+
+See the detailed [0.5.0 release notes](releases/0.5.0.md),
+[Apple Silicon MLX guide](guides/mlx-apple-silicon.md), and
+[MCP server guide](guides/mcp.md).
+
 ## 0.4.0
 
 Version 0.4.0 resets the first-use and model-selection experience around

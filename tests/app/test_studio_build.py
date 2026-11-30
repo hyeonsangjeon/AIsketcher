@@ -15,8 +15,11 @@ from aisketcher.studio_app.app import (
     AUTO_MODEL,
     BROWSER_SESSION_STORAGE_KEY,
     BROWSER_TAB_SESSION_JS,
+    DREAMSHAPER_PRESET,
     FLUX_PRESET,
+    JUGGERNAUT_PRESET,
     LITE_PRESET,
+    MLX_FLUX_PRESET,
     QUALITY_PRESET,
     _cancelled_response_values,
     _generation_args_for_view,
@@ -151,28 +154,80 @@ def test_advanced_generation_keeps_visible_config() -> None:
 
 def test_advanced_flux_generation_uses_the_validated_locked_recipe() -> None:
     state = AppState.new("en").replace(view="advanced").payload()
+    for flux_preset in (FLUX_PRESET, MLX_FLUX_PRESET):
+        values = (
+            state,
+            "source.png",
+            "Paper art",
+            "graphic_design",
+            "faithful",
+            AUTO_MODEL,
+            1,
+            flux_preset,
+            4,
+            "scout",
+            "",
+            True,
+            50,
+            12.0,
+            ("structure",),
+        )
+
+        resolved = _generation_args_for_view(values)
+
+        assert resolved[5] == flux_preset
+        assert resolved[9] is False
+        assert resolved[10:12] == (4, 1.0)
+
+
+@pytest.mark.parametrize(
+    ("model", "expected_canny", "expected_steps", "expected_guidance"),
+    (
+        (DREAMSHAPER_PRESET, True, 35, 7.0),
+        (MLX_FLUX_PRESET, False, 4, 1.0),
+        (FLUX_PRESET, False, 4, 1.0),
+        (JUGGERNAUT_PRESET, True, 30, 6.5),
+        (LITE_PRESET, True, 30, 5.0),
+        (QUALITY_PRESET, True, 30, 5.0),
+    ),
+)
+def test_simple_generation_resolves_per_preset_defaults(
+    model: str,
+    expected_canny: bool,
+    expected_steps: int,
+    expected_guidance: float,
+) -> None:
+    state = AppState.new("en").replace(view="simple").payload()
     values = (
         state,
         "source.png",
         "Paper art",
         "graphic_design",
-        "faithful",
-        AUTO_MODEL,
-        1,
-        FLUX_PRESET,
+        "balanced",
+        model,
         4,
-        "scout",
-        "",
+        QUALITY_PRESET,
+        1,
+        "locked",
+        "42",
         False,
-        50,
-        12.0,
-        ("structure",),
+        12,
+        2.0,
+        (),
     )
 
     resolved = _generation_args_for_view(values)
 
-    assert resolved[5] == FLUX_PRESET
-    assert resolved[10:12] == (4, 1.0)
+    assert resolved[5:] == (
+        model,
+        4,
+        "scout",
+        "",
+        expected_canny,
+        expected_steps,
+        expected_guidance,
+        ("structure",),
+    )
 
 
 def test_locked_seed_forces_one_output_and_restores_previous_selection() -> None:
@@ -376,7 +431,7 @@ def test_model_prepare_uses_generation_preset_component(tmp_path: Path) -> None:
 @pytest.mark.skipif(
     importlib.util.find_spec("gradio") is None, reason="Gradio demo extra is absent"
 )
-def test_simple_model_selector_defaults_to_concrete_flux_and_confirms_with_button(
+def test_simple_model_selector_defaults_to_concrete_dreamshaper_and_confirms_with_button(
     tmp_path: Path,
 ) -> None:
     installed: list[tuple[str, dict[str, Any]]] = []
@@ -407,17 +462,20 @@ def test_simple_model_selector_defaults_to_concrete_flux_and_confirms_with_butto
 
     simple_model = by_elem_id["simple-model-choice"]
     simple_output = by_elem_id["simple-output-control"]
-    assert simple_model["props"]["value"] == FLUX_PRESET
+    assert simple_model["props"]["value"] == DREAMSHAPER_PRESET
     assert [value for _, value in simple_model["props"]["choices"]] == [
+        DREAMSHAPER_PRESET,
+        MLX_FLUX_PRESET,
         FLUX_PRESET,
+        JUGGERNAUT_PRESET,
         LITE_PRESET,
         QUALITY_PRESET,
     ]
-    assert "about 16.2 GB" in by_elem_id["simple-model-plan"]["props"]["value"]
+    assert "about 3.6 GB" in by_elem_id["simple-model-plan"]["props"]["value"]
     assert "1.9 GB" not in by_elem_id["simple-model-plan"]["props"]["value"]
     assert "Current installer plan" not in by_elem_id["simple-model-plan"]["props"]["value"]
-    assert by_elem_id["model-choice"]["props"]["choices"][0][1] == FLUX_PRESET
-    assert by_elem_id["model-choice"]["props"]["value"] == FLUX_PRESET
+    assert by_elem_id["model-choice"]["props"]["choices"][0][1] == DREAMSHAPER_PRESET
+    assert by_elem_id["model-choice"]["props"]["value"] == DREAMSHAPER_PRESET
     assert simple_output["props"]["value"] == 1
     assert [value for _, value in simple_output["props"]["choices"]] == [1, 4, 8]
 
@@ -436,16 +494,16 @@ def test_simple_model_selector_defaults_to_concrete_flux_and_confirms_with_butto
     assert "model-choice" not in input_elem_ids
 
     state = AppState.new("ko").payload()
-    plan_update, status_update = app._studio_sync_simple_model(state, FLUX_PRESET)
-    assert "최초 이미지 모델 약 16.2 GB" in plan_update["value"]
+    plan_update, status_update = app._studio_sync_simple_model(state, DREAMSHAPER_PRESET)
+    assert "최초 이미지 모델 약 3.6 GB" in plan_update["value"]
     assert "한→영 도우미" in plan_update["value"]
     assert status_update == ""
     operation_id = controller.start_operation(state)
     assert (
-        app._studio_prepare_simple_model(operation_id, state, FLUX_PRESET)
+        app._studio_prepare_simple_model(operation_id, state, DREAMSHAPER_PRESET)
         == "로컬 모델 준비를 마쳤습니다."
     )
-    assert installed[0][0] == FLUX_PRESET
+    assert installed[0][0] == DREAMSHAPER_PRESET
     assert installed[0][1]["confirm"] is True
     assert len(translator_prepares) == 1
     assert translator_prepares[0]["confirm"] is True
@@ -531,7 +589,10 @@ def test_model_descriptions_render_current_installer_plan_in_every_callback(
 
     initial_simple = by_elem_id["simple-model-plan"]["value"]
     initial_advanced = by_elem_id["model-plan"]["value"]
-    for rendered, preset in ((initial_simple, FLUX_PRESET), (initial_advanced, QUALITY_PRESET)):
+    for rendered, preset in (
+        (initial_simple, DREAMSHAPER_PRESET),
+        (initial_advanced, QUALITY_PRESET),
+    ):
         assert '<details class="installer-plan-details">' in rendered
         assert "<details" in rendered and "<details open" not in rendered
         assert "Current installer plan" in rendered
@@ -562,6 +623,9 @@ def test_model_descriptions_render_current_installer_plan_in_every_callback(
     simple_update, _ = app._studio_sync_simple_model(state, AUTO_MODEL)
     generation_update = app._studio_sync_generation_preset(state, LITE_PRESET)
     flux_generation_update = app._studio_sync_generation_preset(state, FLUX_PRESET)
+    mlx_generation_update = app._studio_sync_generation_preset(state, MLX_FLUX_PRESET)
+    dreamshaper_update = app._studio_sync_generation_preset(state, DREAMSHAPER_PRESET)
+    juggernaut_update = app._studio_sync_generation_preset(state, JUGGERNAUT_PRESET)
     model_update = app._studio_sync_model_preset(state, QUALITY_PRESET)
     reset_update = app._studio_clear_overrides(state)
     localized = app._studio_localize(
@@ -576,10 +640,26 @@ def test_model_descriptions_render_current_installer_plan_in_every_callback(
     assert f"<code>{LITE_PRESET}</code>" in generation_update[1]["value"]
     assert generation_update[5]["interactive"] is True
     assert generation_update[6]["interactive"] is True
+    assert flux_generation_update[4]["value"] is False
     assert flux_generation_update[5]["value"] == 4
     assert flux_generation_update[5]["interactive"] is False
     assert flux_generation_update[6]["value"] == 1.0
     assert flux_generation_update[6]["interactive"] is False
+    assert mlx_generation_update[4]["value"] is False
+    assert mlx_generation_update[5]["value"] == 4
+    assert mlx_generation_update[5]["interactive"] is False
+    assert mlx_generation_update[6]["value"] == 1.0
+    assert mlx_generation_update[6]["interactive"] is False
+    assert dreamshaper_update[4]["value"] is True
+    assert dreamshaper_update[5]["value"] == 35
+    assert dreamshaper_update[5]["interactive"] is True
+    assert dreamshaper_update[6]["value"] == 7.0
+    assert dreamshaper_update[6]["interactive"] is True
+    assert juggernaut_update[4]["value"] is True
+    assert juggernaut_update[5]["value"] == 30
+    assert juggernaut_update[5]["interactive"] is True
+    assert juggernaut_update[6]["value"] == 6.5
+    assert juggernaut_update[6]["interactive"] is True
     assert f"<code>{QUALITY_PRESET}</code>" in model_update[1]["value"]
     assert f"<code>{QUALITY_PRESET}</code>" in reset_update[11]["value"]
     assert "현재 설치 계획" in localized[9]["value"]
@@ -594,7 +674,14 @@ def test_model_descriptions_render_current_installer_plan_in_every_callback(
     assert localized[13]["interactive"] is True
     assert f"<code>{FLUX_PRESET}</code>" in localized[9]["value"]
     assert f"<code>{QUALITY_PRESET}</code>" in localized[37]["value"]
-    assert set(installer.planned) >= {FLUX_PRESET, LITE_PRESET, QUALITY_PRESET}
+    assert set(installer.planned) >= {
+        DREAMSHAPER_PRESET,
+        MLX_FLUX_PRESET,
+        FLUX_PRESET,
+        JUGGERNAUT_PRESET,
+        LITE_PRESET,
+        QUALITY_PRESET,
+    }
     assert installer.verify_cache_values
     assert not any(installer.verify_cache_values)
 
@@ -622,14 +709,25 @@ def test_gallery_and_refinement_layer_use_the_recorded_ux_contract(tmp_path: Pat
     assert by_elem_id["simple-model-stop-action"]["visible"] is False
     assert by_elem_id["model-stop-action"]["visible"] is False
     assert by_elem_id["guided-action"]["interactive"] is False
-    assert by_elem_id["steps-control"]["value"] == 4
-    assert by_elem_id["steps-control"]["interactive"] is False
-    assert "locked to 4 steps" in by_elem_id["steps-control"]["info"]
-    assert by_elem_id["guidance-control"]["value"] == 1.0
-    assert by_elem_id["guidance-control"]["interactive"] is False
-    assert "locked to CFG 1" in by_elem_id["guidance-control"]["info"]
+    assert by_elem_id["steps-control"]["value"] == 35
+    assert by_elem_id["steps-control"]["interactive"] is True
+    assert by_elem_id["guidance-control"]["value"] == 7.0
+    assert by_elem_id["guidance-control"]["interactive"] is True
     assert "connection-recovery-layer" in by_elem_id["connection-recovery-host"]["value"]
     assert "This Studio session has ended" in by_elem_id["connection-recovery-host"]["value"]
+
+    flux_app = build_app(controller, default_preset=FLUX_PRESET)
+    flux_by_elem_id = {
+        component.get("props", {}).get("elem_id"): component.get("props", {})
+        for component in flux_app.config["components"]
+        if component.get("props", {}).get("elem_id")
+    }
+    assert flux_by_elem_id["steps-control"]["value"] == 4
+    assert flux_by_elem_id["steps-control"]["interactive"] is False
+    assert "locked to 4 steps" in flux_by_elem_id["steps-control"]["info"]
+    assert flux_by_elem_id["guidance-control"]["value"] == 1.0
+    assert flux_by_elem_id["guidance-control"]["interactive"] is False
+    assert "locked to CFG 1" in flux_by_elem_id["guidance-control"]["info"]
 
     guided = controller.open_guided_sample(controller.initial_state("ko"))
     composer_update, overlay_update, status_update = app._studio_open_refinement(guided.state)
