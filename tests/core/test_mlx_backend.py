@@ -368,9 +368,14 @@ def test_missing_optional_dependency_raises_actionable_error(
     monkeypatch.setattr("aisketcher.mlx_backend.importlib.import_module", fake_import)
     backend = MlxFluxBackend(model=MlxFluxModelConfig(revision="a" * 40))
 
+    expected_pattern = (
+        r"Apple Silicon MLX generation requires Python 3\.11\+ and: pip install 'aisketcher\[mlx\]'"
+        if sys.version_info < (3, 11)
+        else r"Apple Silicon MLX generation requires: pip install 'aisketcher\[mlx\]'"
+    )
     with pytest.raises(
         OptionalDependencyError,
-        match=r"Apple Silicon MLX generation requires: pip install 'aisketcher\[mlx\]'",
+        match=expected_pattern,
     ):
         backend.generate(make_request(seeds=(7,)))
 
