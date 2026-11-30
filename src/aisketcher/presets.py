@@ -50,6 +50,21 @@ SDXL_CANNY_LITE = ModelReference(
     revision="edd85f64c5f87dfb6d73762949d9daca16389518",
     role="controlnet",
 )
+DREAMSHAPER_8_BASE = ModelReference(
+    repo_id="Lykon/dreamshaper-8",
+    revision="a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917",
+    role="base-sd15",
+)
+SD15_CANNY = ModelReference(
+    repo_id="lllyasviel/sd-controlnet-canny",
+    revision="7f2f69197050967007f6bbd23ab5e52f0384162a",
+    role="controlnet-sd15",
+)
+JUGGERNAUT_XL_BASE = ModelReference(
+    repo_id="RunDiffusion/Juggernaut-XL-v9",
+    revision="cf419233522daa0b9ea36c3aff98fa2cab1fb0fb",
+    role="base",
+)
 FLUX2_KLEIN_BASE = ModelReference(
     repo_id="black-forest-labs/FLUX.2-klein-4B",
     revision="e7b7dc27f91deacad38e78976d1f2b499d76a294",
@@ -59,6 +74,12 @@ FLUX2_SMALL_DECODER = ModelReference(
     repo_id="black-forest-labs/FLUX.2-small-decoder",
     revision="a3efc24f613ef42d9428af62fdbd6f5fd8856c4a",
     role="decoder",
+)
+
+DEFAULT_AESTHETIC_NEGATIVE_PROMPT = (
+    "lowres, blurry, bad anatomy, bad hands, extra digits, missing fingers, "
+    "deformed face, ugly, bad proportions, extra limbs, watermark, text, logo, "
+    "cropped, worst quality, low quality, jpeg artifacts"
 )
 
 
@@ -79,6 +100,49 @@ class PresetDefinition:
 
 
 PRESETS: dict[str, PresetDefinition] = {
+    "dreamshaper-canny@1": PresetDefinition(
+        name="dreamshaper-canny@1",
+        label="DreamShaper 8 Canny (Restored Classic)",
+        models=(DREAMSHAPER_8_BASE, SD15_CANNY),
+        estimated_bytes=3_579_353_236,
+        width=768,
+        height=768,
+        steps=35,
+        guidance_scale=7.0,
+        scheduler="pndm",
+        negative_prompt=DEFAULT_AESTHETIC_NEGATIVE_PROMPT,
+        required_control="canny",
+        max_dimension=1024,
+    ),
+    "juggernaut-xl-canny@1": PresetDefinition(
+        name="juggernaut-xl-canny@1",
+        label="Juggernaut XL Canny (Aesthetic XL)",
+        models=(JUGGERNAUT_XL_BASE, SDXL_CANNY_QUALITY),
+        estimated_bytes=9_443_328_336,
+        width=1024,
+        height=1024,
+        steps=30,
+        guidance_scale=6.5,
+        scheduler="unipc",
+        negative_prompt=(
+            "lowres, blurry, washed out, muddy colors, flat lighting, "
+            "watermark, text, logo, deformed, ugly, worst quality, low quality, jpeg artifacts"
+        ),
+        required_control="canny",
+        max_dimension=1536,
+    ),
+    "mlx-flux2-klein-edit@1": PresetDefinition(
+        name="mlx-flux2-klein-edit@1",
+        label="FLUX.2 Klein Edit (Apple Silicon MLX)",
+        models=(FLUX2_KLEIN_BASE,),
+        estimated_bytes=15_980_131_531,
+        steps=4,
+        guidance_scale=1.0,
+        scheduler="flow-match-euler",
+        negative_prompt="",
+        required_control="reference-image",
+        max_dimension=1024,
+    ),
     "sdxl-canny-lite@1": PresetDefinition(
         name="sdxl-canny-lite@1",
         label="SDXL Canny Lite",
@@ -107,9 +171,14 @@ PRESETS: dict[str, PresetDefinition] = {
 
 _ALIASES = {
     "auto": "flux2-klein-edit@1",
+    "classic": "dreamshaper-canny@1",
+    "dreamshaper": "dreamshaper-canny@1",
     "flux": "flux2-klein-edit@1",
     "flux2": "flux2-klein-edit@1",
+    "juggernaut": "juggernaut-xl-canny@1",
     "lite": "sdxl-canny-lite@1",
+    "mlx": "mlx-flux2-klein-edit@1",
+    "mlx-flux": "mlx-flux2-klein-edit@1",
     "quality": "sdxl-canny@1",
     "sdxl-canny-quality@1": "sdxl-canny@1",
 }
@@ -144,6 +213,24 @@ _CONTROLNET_ALLOW_PATTERNS = (
     "config.json",
     "diffusion_pytorch_model.fp16.safetensors",
 )
+_SD15_BASE_ALLOW_PATTERNS = (
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model.fp16.safetensors",
+    "tokenizer/merges.txt",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "unet/config.json",
+    "unet/diffusion_pytorch_model.fp16.safetensors",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.fp16.safetensors",
+)
+_SD15_CONTROLNET_ALLOW_PATTERNS = (
+    "config.json",
+    "diffusion_pytorch_model.safetensors",
+)
 _FLUX2_BASE_ALLOW_PATTERNS = (
     "model_index.json",
     "scheduler/scheduler_config.json",
@@ -171,6 +258,9 @@ _MODEL_BYTES = {
     (SDXL_BASE.repo_id, SDXL_BASE.revision): 6_941_187_536,
     (SDXL_CANNY_LITE.repo_id, SDXL_CANNY_LITE.revision): 320_238_438,
     (SDXL_CANNY_QUALITY.repo_id, SDXL_CANNY_QUALITY.revision): 2_502_140_445,
+    (DREAMSHAPER_8_BASE.repo_id, DREAMSHAPER_8_BASE.revision): 2_134_195_192,
+    (SD15_CANNY.repo_id, SD15_CANNY.revision): 1_445_158_044,
+    (JUGGERNAUT_XL_BASE.repo_id, JUGGERNAUT_XL_BASE.revision): 6_941_187_891,
     (FLUX2_KLEIN_BASE.repo_id, FLUX2_KLEIN_BASE.revision): 15_980_131_531,
     (FLUX2_SMALL_DECODER.repo_id, FLUX2_SMALL_DECODER.revision): 249_522_182,
 }
@@ -236,6 +326,10 @@ def _role_allow_patterns(model: ModelReference) -> tuple[str, ...]:
         return _BASE_ALLOW_PATTERNS
     if model.role == "controlnet":
         return _CONTROLNET_ALLOW_PATTERNS
+    if model.role == "base-sd15":
+        return _SD15_BASE_ALLOW_PATTERNS
+    if model.role == "controlnet-sd15":
+        return _SD15_CONTROLNET_ALLOW_PATTERNS
     if model.role == "base-edit":
         return _FLUX2_BASE_ALLOW_PATTERNS
     if model.role == "decoder":
@@ -244,9 +338,9 @@ def _role_allow_patterns(model: ModelReference) -> tuple[str, ...]:
 
 
 def _download_policy(model: ModelReference) -> str:
-    if model.role in {"base", "controlnet"}:
+    if model.role in {"base", "controlnet", "base-sd15"}:
         return "fp16-components-v1"
-    if model.role in {"base-edit", "decoder"}:
+    if model.role in {"base-edit", "decoder", "controlnet-sd15"}:
         return "safetensors-components-v1"
     raise ValidationError(f"No safe download policy exists for model role {model.role!r}")
 

@@ -51,3 +51,10 @@ tmp/
 *.pt
 *.pth
 *.safetensors
+
+# Raw video recordings must not be committed to Git because they bloat
+# repository history; use an optimized GIF (<= 5 MiB) or external hosting.
+*.mp4
+*.mov
+*.webm
+*.mkv

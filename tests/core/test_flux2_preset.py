@@ -299,7 +299,9 @@ def test_studio_from_flux2_preset_preserves_an_injected_backend() -> None:
     assert studio.preset == "flux2-klein-edit@1"
 
 
-def test_studio_from_preset_defaults_to_the_validated_flux_profile() -> None:
+def test_studio_from_preset_defaults_to_the_restored_aesthetic_profile() -> None:
     studio = Studio.from_preset(backend=FakeBackend())
 
-    assert studio.preset == "flux2-klein-edit@1"
+    assert studio.preset == "dreamshaper-canny@1"
+    assert Studio.from_preset("flux", backend=FakeBackend()).preset == "flux2-klein-edit@1"
+    assert Studio.from_preset("mlx", backend=FakeBackend()).preset == "mlx-flux2-klein-edit@1"

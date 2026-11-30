@@ -13,8 +13,8 @@ WORKFLOWS = ROOT / ".github/workflows"
 SCANNER = ROOT / "tests/docs/scan_distribution.py"
 STAGED_UPLOAD_VERIFIER = ROOT / "tests/docs/verify_staged_upload.py"
 
-WHEEL = "aisketcher-0.4.0-py3-none-any.whl"
-SDIST = "aisketcher-0.4.0.tar.gz"
+WHEEL = "aisketcher-0.5.0-py3-none-any.whl"
+SDIST = "aisketcher-0.5.0.tar.gz"
 
 
 def _release_tag_is_in_default_history(
@@ -86,8 +86,11 @@ def test_normal_ci_has_read_only_permissions_and_expected_matrix() -> None:
     assert "gh-action-pypi-publish" not in workflow
     assert workflow.count("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7") == 6
     assert workflow.count("actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7") == 6
-    assert "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7" in workflow
+    assert "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7" in workflow
     assert workflow.count("persist-credentials: false") == 6
+    studio_browser = workflow[workflow.index("  studio-browser:") : workflow.index("  docs:")]
+    assert "    runs-on: ubuntu-24.04\n" in studio_browser
+    assert "    runs-on: ubuntu-latest\n" not in studio_browser
 
 
 def test_pages_deployment_tracks_main_and_supports_manual_recovery() -> None:
@@ -111,9 +114,12 @@ def test_pypi_uses_oidc_and_protected_environment() -> None:
     ) in workflow
     assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7" in workflow
     assert "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7" in workflow
-    assert "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7" in workflow
     assert (
-        workflow.count("actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8")
+        workflow.count("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7")
+        == 2
+    )
+    assert (
+        workflow.count("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8")
         == 2
     )
     assert "needs: [build, publish]" in workflow
@@ -373,7 +379,7 @@ def test_pages_uses_reviewed_full_sha_actions() -> None:
     assert "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7" in workflow
     assert "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6" in workflow
     assert "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5" in workflow
-    assert "actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5" in workflow
+    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5" in workflow
     assert "persist-credentials: false" in workflow
 
 
@@ -407,13 +413,13 @@ def test_release_version_is_consistent_across_metadata_and_notes() -> None:
     package = (ROOT / "src/aisketcher/__init__.py").read_text(encoding="utf-8")
     manifest = (ROOT / "src/aisketcher/manifest.py").read_text(encoding="utf-8")
     lockfile = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    notes = (ROOT / "docs/releases/0.4.0.md").read_text(encoding="utf-8")
+    notes = (ROOT / "docs/releases/0.5.0.md").read_text(encoding="utf-8")
 
-    assert 'version = "0.4.0"' in pyproject
-    assert '__version__ = "0.4.0"' in package
-    assert 'package_version = "0.4.0"' in manifest
-    assert 'name = "aisketcher"\nversion = "0.4.0"' in lockfile
-    assert notes.startswith("# AIsketcher 0.4.0\n")
+    assert 'version = "0.5.0"' in pyproject
+    assert '__version__ = "0.5.0"' in package
+    assert 'package_version = "0.5.0"' in manifest
+    assert 'name = "aisketcher"\nversion = "0.5.0"' in lockfile
+    assert notes.startswith("# AIsketcher 0.5.0\n")
 
 
 def test_readme_exposes_the_packaged_first_run() -> None:
@@ -421,7 +427,7 @@ def test_readme_exposes_the_packaged_first_run() -> None:
 
     assert "aisketcher try" in readme
     assert "\npip install aisketcher\n" in readme
-    assert "aisketcher[demo]==0.4.0" in readme
+    assert "aisketcher[demo]==0.5.0" in readme
     assert "lowercase `aisketcher`" in readme
     assert "Until PyPI lists" not in readme
     assert "releases/download/v0.2.0" not in readme
@@ -533,3 +539,114 @@ def test_repository_scanner_rejects_files_above_the_scan_limit(
     assert result.returncode == 1
     assert "repository/opaque.dat" in result.stdout
     assert "file exceeds" in result.stdout
+
+
+def test_gitignore_ignores_raw_video_files() -> None:
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    entries = {line.strip() for line in gitignore.splitlines()}
+    for pattern in ("*.mp4", "*.mov", "*.webm", "*.mkv"):
+        assert pattern in entries
+
+
+@pytest.mark.parametrize("suffix", [".mp4", ".mov", ".webm", ".mkv", ".avi"])
+def test_distribution_scanner_rejects_video_files(
+    tmp_path: Path,
+    suffix: str,
+) -> None:
+    archive = tmp_path / "demo-video.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr(f"docs/assets/demo{suffix}", b"synthetic-video-payload")
+
+    result = subprocess.run(
+        [sys.executable, str(SCANNER), str(archive)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 1
+    assert "large video files must not be committed or distributed" in result.stdout
+    assert f"demo{suffix}" in result.stdout
+
+
+@pytest.mark.parametrize("suffix", [".mp4", ".mov", ".webm", ".mkv", ".avi"])
+def test_repository_scanner_rejects_video_files(
+    tmp_path: Path,
+    suffix: str,
+) -> None:
+    (tmp_path / f"walkthrough{suffix}").write_bytes(b"synthetic-video-payload")
+
+    result = subprocess.run(
+        [sys.executable, str(SCANNER), "--repository", str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 1
+    assert "large video files must not be committed or distributed" in result.stdout
+    assert f"repository/walkthrough{suffix}" in result.stdout
+
+
+def test_distribution_scanner_enforces_demo_gif_size_limit(tmp_path: Path) -> None:
+    compact = tmp_path / "compact.zip"
+    with zipfile.ZipFile(compact, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("docs/assets/demo.gif", b"GIF89a" + b"\x00" * (5 * 1024 * 1024 - 6))
+
+    compact_result = subprocess.run(
+        [sys.executable, str(SCANNER), str(compact)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert compact_result.returncode == 0, compact_result.stdout
+
+    oversized = tmp_path / "oversized.zip"
+    with zipfile.ZipFile(oversized, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("docs/assets/demo.gif", b"GIF89a" + b"\x00" * (5 * 1024 * 1024 - 5))
+
+    oversized_result = subprocess.run(
+        [sys.executable, str(SCANNER), str(oversized)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert oversized_result.returncode == 1
+    assert "demo.gif" in oversized_result.stdout
+    assert "GIF exceeds" in oversized_result.stdout
+
+
+def test_repository_scanner_enforces_demo_gif_size_limit(tmp_path: Path) -> None:
+    compact_dir = tmp_path / "compact"
+    compact_dir.mkdir()
+    compact_gif = compact_dir / "demo.gif"
+    with compact_gif.open("wb") as stream:
+        stream.write(b"GIF89a")
+        stream.seek(5 * 1024 * 1024 - 1)
+        stream.write(b"\x00")
+
+    compact_result = subprocess.run(
+        [sys.executable, str(SCANNER), "--repository", str(compact_dir)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert compact_result.returncode == 0, compact_result.stdout
+
+    oversized_dir = tmp_path / "oversized"
+    oversized_dir.mkdir()
+    oversized_gif = oversized_dir / "demo.gif"
+    with oversized_gif.open("wb") as stream:
+        stream.write(b"GIF89a")
+        stream.seek(5 * 1024 * 1024)
+        stream.write(b"\x00")
+
+    oversized_result = subprocess.run(
+        [sys.executable, str(SCANNER), "--repository", str(oversized_dir)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert oversized_result.returncode == 1
+    assert "repository/demo.gif" in oversized_result.stdout
+    assert "GIF exceeds" in oversized_result.stdout

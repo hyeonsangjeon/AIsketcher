@@ -105,8 +105,18 @@ class FakeBackend:
         return results
 
 
+_BASE_MODEL_ROLES = frozenset({"base", "base-sd15"})
+_CONTROLNET_MODEL_ROLES = frozenset({"controlnet", "controlnet-sd15"})
+_SD15_MODEL_REPOS = frozenset(
+    {
+        "Lykon/dreamshaper-8",
+        "lllyasviel/sd-controlnet-canny",
+    }
+)
+
+
 class DiffusersGenerationCancelled(GenerationError):
-    """Raised when a cooperative cancellation stops SDXL denoising."""
+    """Raised when a cooperative cancellation stops Diffusers denoising."""
 
 
 class _DiffusersCancelSignal(Exception):
@@ -122,10 +132,13 @@ class _DiffusersRuntime:
     auto_txt2img_cls: Any
     auto_img2img_cls: Any
     scheduler_cls: Any
+    sd15_txt2img_cls: Any = None
+    sd15_img2img_cls: Any = None
+    pndm_scheduler_cls: Any = None
 
 
 class DiffusersBackend:
-    """Lazy, pinned SDXL ControlNet adapter.
+    """Lazy, pinned SDXL and SD 1.5 ControlNet adapter.
 
     By default it loads only models installed through ``PresetManager``. Setting
     ``local_files_only=False`` still permits only the curated, immutable model
@@ -156,6 +169,8 @@ class DiffusersBackend:
         self.allow_cpu = allow_cpu
         self._pipeline = pipeline
         self._variation_pipeline = variation_pipeline
+        self._pipeline_scheduler: str | None = None
+        self._variation_pipeline_scheduler: str | None = None
         self._pipeline_was_injected = pipeline is not None or variation_pipeline is not None
         self._mps_pipeline_consumed = False
         self._loaded_preset: str | None = None
@@ -170,7 +185,7 @@ class DiffusersBackend:
             supports_seed=True,
             supports_negative_prompt=True,
             supports_variation=True,
-            schedulers=("unipc",),
+            schedulers=("unipc", "pndm"),
             max_outputs=8,
         )
 
@@ -192,6 +207,9 @@ class DiffusersBackend:
             auto_txt2img_cls=diffusers.AutoPipelineForText2Image,
             auto_img2img_cls=diffusers.AutoPipelineForImage2Image,
             scheduler_cls=diffusers.UniPCMultistepScheduler,
+            sd15_txt2img_cls=diffusers.StableDiffusionControlNetPipeline,
+            sd15_img2img_cls=diffusers.StableDiffusionControlNetImg2ImgPipeline,
+            pndm_scheduler_cls=diffusers.PNDMScheduler,
         )
         return self._runtime
 
@@ -241,8 +259,78 @@ class DiffusersBackend:
 
     _pending_preset: str | None = None
 
-    def _configure_pipeline(self, pipeline: Any, runtime: _DiffusersRuntime, device: str) -> Any:
-        pipeline.scheduler = runtime.scheduler_cls.from_config(pipeline.scheduler.config)
+    @staticmethod
+    def _is_sd15_recipe(request: GenerationRequest) -> bool:
+        recipe = request.recipe
+        if recipe.preset.startswith("dreamshaper-canny"):
+            return True
+        return any(
+            model.role.endswith("-sd15") or model.repo_id in _SD15_MODEL_REPOS
+            for model in recipe.models
+        )
+
+    @staticmethod
+    def _select_models(request: GenerationRequest) -> tuple[ModelReference, ModelReference]:
+        base = next(
+            (model for model in request.recipe.models if model.role in _BASE_MODEL_ROLES),
+            None,
+        )
+        control = next(
+            (model for model in request.recipe.models if model.role in _CONTROLNET_MODEL_ROLES),
+            None,
+        )
+        if base is None or control is None:
+            raise ValidationError(
+                f"Preset {request.recipe.preset!r} does not define compatible base "
+                "and controlnet models"
+            )
+        return base, control
+
+    @staticmethod
+    def _scheduler_class(runtime: _DiffusersRuntime, scheduler_name: str) -> Any:
+        if scheduler_name == "pndm":
+            if runtime.pndm_scheduler_cls is None:
+                raise OptionalDependencyError(
+                    "Installed diffusers runtime does not provide PNDMScheduler"
+                )
+            return runtime.pndm_scheduler_cls
+        if scheduler_name == "unipc":
+            return runtime.scheduler_cls
+        raise ValidationError(f"Unsupported Diffusers scheduler {scheduler_name!r}")
+
+    def _apply_scheduler(
+        self,
+        pipeline: Any,
+        runtime: _DiffusersRuntime,
+        scheduler_name: str,
+    ) -> None:
+        scheduler = getattr(pipeline, "scheduler", None)
+        if scheduler is None or not hasattr(scheduler, "config"):
+            return
+        scheduler_cls = self._scheduler_class(runtime, scheduler_name)
+        if scheduler_name == "pndm":
+            try:
+                pipeline.scheduler = scheduler_cls.from_config(
+                    scheduler.config,
+                    skip_prk_steps=True,
+                )
+            except TypeError:
+                pipeline.scheduler = scheduler_cls.from_config(scheduler.config)
+        else:
+            pipeline.scheduler = scheduler_cls.from_config(scheduler.config)
+        if pipeline is self._pipeline:
+            self._pipeline_scheduler = scheduler_name
+        if pipeline is self._variation_pipeline:
+            self._variation_pipeline_scheduler = scheduler_name
+
+    def _configure_pipeline(
+        self,
+        pipeline: Any,
+        runtime: _DiffusersRuntime,
+        device: str,
+        scheduler_name: str = "unipc",
+    ) -> Any:
+        self._apply_scheduler(pipeline, runtime, scheduler_name)
         pipeline.enable_attention_slicing()
         pipeline.to(device)
         if device == "mps":
@@ -255,7 +343,7 @@ class DiffusersBackend:
 
     @staticmethod
     def _stabilize_mps_vae(pipeline: Any, runtime: _DiffusersRuntime) -> None:
-        """Keep SDXL's VAE in fp32 on MPS instead of repeatedly half-casting it."""
+        """Keep the VAE in fp32 on MPS instead of repeatedly half-casting it."""
 
         if DiffusersBackend._supports_explicit_vae_decode(pipeline):
             pipeline.vae.to(device="mps", dtype=runtime.torch.float32)
@@ -434,24 +522,57 @@ class DiffusersBackend:
         if pixels.size == 0 or (int(pixels.max()) <= 1 and float(pixels.std()) < 0.5):
             raise GenerationError(f"Backend returned a collapsed near-black image for seed {seed}")
 
-    def _reset_mps_pipelines(self, runtime: _DiffusersRuntime) -> None:
+    @staticmethod
+    def _cleanup_cuda(runtime: _DiffusersRuntime) -> None:
+        cuda = getattr(runtime.torch, "cuda", None)
+        if cuda is not None:
+            synchronize = getattr(cuda, "synchronize", None)
+            if callable(synchronize):
+                with suppress(AttributeError, RuntimeError):
+                    synchronize()
+            empty_cache = getattr(cuda, "empty_cache", None)
+            if callable(empty_cache):
+                with suppress(AttributeError, RuntimeError):
+                    empty_cache()
+        gc.collect()
+
+    def _reset_pipelines(
+        self, runtime: _DiffusersRuntime | None, device: str | None = None
+    ) -> None:
         pipelines = [self._pipeline, self._variation_pipeline]
-        seen: set[int] = set()
-        for candidate in pipelines:
-            if candidate is None or id(candidate) in seen:
-                continue
-            seen.add(id(candidate))
-            with suppress(AttributeError, RuntimeError):
-                candidate.to("cpu")
         self._pipeline = None
         self._variation_pipeline = None
+        self._pipeline_scheduler = None
+        self._variation_pipeline_scheduler = None
         self._mps_pipeline_consumed = False
         self._loaded_preset = None
+        seen: set[int] = set()
+        if not self._pipeline_was_injected:
+            for candidate in pipelines:
+                if candidate is None or id(candidate) in seen:
+                    continue
+                seen.add(id(candidate))
+                with suppress(AttributeError, RuntimeError):
+                    candidate.maybe_free_model_hooks()
+                with suppress(AttributeError, RuntimeError):
+                    candidate.to("cpu")
         pipelines.clear()
-        self._cleanup_mps(runtime)
+        if runtime is not None:
+            active_device = device or self._resolved_device
+            if active_device == "mps":
+                self._cleanup_mps(runtime)
+            elif active_device == "cuda":
+                self._cleanup_cuda(runtime)
+            else:
+                gc.collect()
+
+    def _reset_mps_pipelines(self, runtime: _DiffusersRuntime) -> None:
+        self._reset_pipelines(runtime, device="mps")
 
     @staticmethod
     def _is_retryable_mps_error(error: Exception) -> bool:
+        if isinstance(error, DiffusersGenerationCancelled):
+            return False
         if isinstance(error, GenerationError):
             return True
         if isinstance(error, RuntimeError):
@@ -465,61 +586,115 @@ class DiffusersBackend:
     def _load_pipelines(self, request: GenerationRequest) -> None:
         runtime = self._import_runtime()
         device = self._select_device(runtime)
+        if not self._pipeline_was_injected and self._loaded_preset not in (
+            None,
+            request.recipe.preset,
+        ):
+            self._reset_pipelines(runtime, device=device)
+
         wants_variation = request.init_image is not None
+        scheduler_name = request.recipe.scheduler
 
         if wants_variation and self._variation_pipeline is not None:
+            if self._variation_pipeline_scheduler != scheduler_name:
+                self._apply_scheduler(self._variation_pipeline, runtime, scheduler_name)
             return
         if not wants_variation and self._pipeline is not None:
+            if self._pipeline_scheduler != scheduler_name:
+                self._apply_scheduler(self._pipeline, runtime, scheduler_name)
             return
 
         # Diffusers' from_pipe conversion reuses the same model components. This
-        # avoids holding two SDXL weight sets in memory on 16 GB Apple Silicon.
+        # avoids holding two weight sets in memory on 16 GB Apple Silicon.
         if wants_variation and self._pipeline is not None:
             self._variation_pipeline = runtime.auto_img2img_cls.from_pipe(self._pipeline)
-            self._configure_pipeline(self._variation_pipeline, runtime, device)
+            self._configure_pipeline(
+                self._variation_pipeline,
+                runtime,
+                device,
+                scheduler_name=scheduler_name,
+            )
             return
         if not wants_variation and self._variation_pipeline is not None:
             self._pipeline = runtime.auto_txt2img_cls.from_pipe(self._variation_pipeline)
-            self._configure_pipeline(self._pipeline, runtime, device)
+            self._configure_pipeline(
+                self._pipeline,
+                runtime,
+                device,
+                scheduler_name=scheduler_name,
+            )
             return
 
         self._pending_preset = request.recipe.preset
         try:
-            base = next(model for model in request.recipe.models if model.role == "base")
-            control = next(model for model in request.recipe.models if model.role == "controlnet")
+            base, control = self._select_models(request)
             base_location, base_revision = self._model_location(base)
             control_location, control_revision = self._model_location(control)
         finally:
             self._pending_preset = None
 
-        dtype = runtime.torch.float16 if device in ("cuda", "mps") else runtime.torch.float32
-        controlnet = runtime.controlnet_cls.from_pretrained(
-            control_location,
-            revision=control_revision,
-            torch_dtype=dtype,
-            use_safetensors=True,
-            variant="fp16",
-            local_files_only=self.local_files_only,
-            trust_remote_code=False,
-        )
-        common = {
-            "controlnet": controlnet,
+        is_sd15 = self._is_sd15_recipe(request)
+        use_fp16 = device in ("cuda", "mps")
+        dtype = runtime.torch.float16 if use_fp16 else runtime.torch.float32
+
+        controlnet_kwargs: dict[str, Any] = {
             "torch_dtype": dtype,
             "use_safetensors": True,
-            "variant": "fp16",
             "local_files_only": self.local_files_only,
             "trust_remote_code": False,
         }
-        if wants_variation:
-            self._variation_pipeline = runtime.img2img_cls.from_pretrained(
-                base_location, revision=base_revision, **common
+        if not is_sd15:
+            controlnet_kwargs["variant"] = "fp16"
+
+        controlnet = runtime.controlnet_cls.from_pretrained(
+            control_location,
+            revision=control_revision,
+            **controlnet_kwargs,
+        )
+
+        common: dict[str, Any] = {
+            "controlnet": controlnet,
+            "torch_dtype": dtype,
+            "use_safetensors": True,
+            "local_files_only": self.local_files_only,
+            "trust_remote_code": False,
+        }
+        if is_sd15:
+            common["variant"] = "fp16"
+            common["safety_checker"] = None
+            common["feature_extractor"] = None
+            common["requires_safety_checker"] = False
+            pipeline_cls = (
+                runtime.sd15_img2img_cls if wants_variation else runtime.sd15_txt2img_cls
             )
-            self._configure_pipeline(self._variation_pipeline, runtime, device)
+            if pipeline_cls is None:
+                expected_name = (
+                    "StableDiffusionControlNetImg2ImgPipeline"
+                    if wants_variation
+                    else "StableDiffusionControlNetPipeline"
+                )
+                raise OptionalDependencyError(
+                    f"Installed diffusers runtime does not provide {expected_name}"
+                )
         else:
-            self._pipeline = runtime.txt2img_cls.from_pretrained(
-                base_location, revision=base_revision, **common
-            )
-            self._configure_pipeline(self._pipeline, runtime, device)
+            common["variant"] = "fp16"
+            pipeline_cls = runtime.img2img_cls if wants_variation else runtime.txt2img_cls
+
+        loaded = pipeline_cls.from_pretrained(
+            base_location, revision=base_revision, **common
+        )
+        configured = self._configure_pipeline(
+            loaded,
+            runtime,
+            device,
+            scheduler_name=scheduler_name,
+        )
+        if wants_variation:
+            self._variation_pipeline = configured
+            self._variation_pipeline_scheduler = scheduler_name
+        else:
+            self._pipeline = configured
+            self._pipeline_scheduler = scheduler_name
         self._loaded_preset = request.recipe.preset
 
     def _generator(self, runtime: _DiffusersRuntime, device: str, seed: int) -> Any:
@@ -686,16 +861,18 @@ class DiffusersBackend:
 
     def _generate(self, request: GenerationRequest) -> list[GenerationResult]:
         self._raise_if_cancelled()
-        if self._loaded_preset not in (None, request.recipe.preset):
-            self._pipeline = None
-            self._variation_pipeline = None
 
         # Injected pipelines are intentionally supported for tests, while the
         # genuine runtime still remains dependency-lazy until this call.
         runtime = self._import_runtime()
         device = self._select_device(runtime)
         isolate_mps = device == "mps" and not self._pipeline_was_injected
-        if isolate_mps and self._mps_pipeline_consumed:
+        if not self._pipeline_was_injected and self._loaded_preset not in (
+            None,
+            request.recipe.preset,
+        ):
+            self._reset_pipelines(runtime, device=device)
+        elif isolate_mps and self._mps_pipeline_consumed:
             # A previous generate() call may have left a successfully-used
             # pipeline resident. Never carry that MPS state into another seed.
             self._reset_mps_pipelines(runtime)
@@ -765,6 +942,8 @@ class DiffusersBackend:
                         seed=seed,
                         control=control,
                     )
+                except DiffusersGenerationCancelled:
+                    raise
                 except Exception as retry_error:
                     retry_error.__traceback__ = None
                     raise GenerationError(
@@ -816,34 +995,7 @@ class DiffusersBackend:
         """Release pipelines and reclaim accelerator caches after cancel/OOM."""
 
         self.request_cancel()
-        runtime = self._runtime
-        pipelines = (self._pipeline, self._variation_pipeline)
-        self._pipeline = None
-        self._variation_pipeline = None
-        seen: set[int] = set()
-        if not self._pipeline_was_injected:
-            for pipeline in pipelines:
-                if pipeline is None or id(pipeline) in seen:
-                    continue
-                seen.add(id(pipeline))
-                with suppress(AttributeError, RuntimeError):
-                    pipeline.maybe_free_model_hooks()
-                with suppress(AttributeError, RuntimeError):
-                    pipeline.to("cpu")
-        if runtime is not None:
-            device = self._resolved_device
-            if device == "mps":
-                self._cleanup_mps(runtime)
-            elif device == "cuda":
-                cuda = getattr(runtime.torch, "cuda", None)
-                if cuda is not None:
-                    with suppress(AttributeError, RuntimeError):
-                        cuda.synchronize()
-                    with suppress(AttributeError, RuntimeError):
-                        cuda.empty_cache()
-                gc.collect()
-        self._loaded_preset = None
-        self._mps_pipeline_consumed = False
+        self._reset_pipelines(self._runtime, device=self._resolved_device)
         self._resolved_device = None
 
 

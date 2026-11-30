@@ -23,6 +23,8 @@ REQUIRED_PAGES = {
     "sdk/export-replay.md",
     "studio/simple-advanced.md",
     "studio/models-cache.md",
+    "guides/mcp.md",
+    "guides/mlx-apple-silicon.md",
     "guides/seeds.md",
     "guides/migration.md",
     "guides/privacy.md",
@@ -30,6 +32,7 @@ REQUIRED_PAGES = {
     "reference/configuration.md",
     "changelog.md",
     "models/choosing-a-model.md",
+    "releases/0.5.0.md",
     "releases/0.4.0.md",
     "releases/0.2.0.md",
     "releases/0.2.1.md",
@@ -622,3 +625,69 @@ def test_gallery_enhancement_has_accessibility_contract() -> None:
         assert required in script
     assert "prefers-reduced-motion" in css
     assert ":focus-visible" in css
+
+
+def test_v05_demo_gif_and_visual_qa_provenance_are_hash_verified() -> None:
+    image_module = pytest.importorskip("PIL.Image")
+
+    demo_gif = DOCS / "assets/aisketcher-v05-demo.gif"
+    demo_provenance_path = DOCS / "assets/aisketcher-v05-demo.provenance.json"
+    assert demo_gif.is_file()
+    assert demo_provenance_path.is_file()
+
+    demo_provenance = json.loads(demo_provenance_path.read_text(encoding="utf-8"))
+    assert demo_provenance["schema"] == "aisketcher.demo-animation-provenance/v1"
+    assert demo_provenance["asset"] == demo_gif.name
+    assert demo_provenance["private_user_data_present"] is False
+    assert demo_provenance["duration_seconds"] <= 20.0
+
+    demo_size = demo_gif.stat().st_size
+    assert demo_size <= 5 * 1024 * 1024
+    assert demo_size == demo_provenance["asset_bytes"]
+    assert hashlib.sha256(demo_gif.read_bytes()).hexdigest() == demo_provenance[
+        "asset_sha256"
+    ]
+    assert (demo_gif.parent / demo_provenance["license_notice"]).resolve().is_file()
+    with image_module.open(demo_gif) as opened:
+        assert opened.format == "GIF"
+        assert list(opened.size) == demo_provenance["dimensions"]
+
+    assert demo_gif.name in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert demo_gif.name in (DOCS / "ko/quickstart.md").read_text(encoding="utf-8")
+
+    qa_dir = DOCS / "assets/v05-quality-qa"
+    qa_provenance_path = qa_dir / "provenance.json"
+    assert qa_provenance_path.is_file()
+
+    qa_provenance = json.loads(qa_provenance_path.read_text(encoding="utf-8"))
+    assert qa_provenance["schema"] == "aisketcher.visual-qa-provenance/v1"
+    assert qa_provenance["private_user_data_present"] is False
+    assert (qa_dir / qa_provenance["license_notice"]).resolve().is_file()
+
+    qa_files = qa_provenance["files"]
+    assert qa_files
+    for filename, descriptor in qa_files.items():
+        png_path = qa_dir / filename
+        assert png_path.is_file()
+        assert png_path.suffix.lower() == ".png"
+        assert png_path.stat().st_size == descriptor["bytes"]
+        assert hashlib.sha256(png_path.read_bytes()).hexdigest() == descriptor[
+            "sha256"
+        ]
+        with image_module.open(png_path) as opened:
+            assert opened.format == "PNG"
+            metadata_keys = {
+                key.lower()
+                for key, value in opened.info.items()
+                if value not in (None, b"", "")
+            }
+            metadata_keys.discard("dpi")
+            assert not opened.getexif()
+            assert not metadata_keys & {
+                "exif",
+                "icc_profile",
+                "photoshop",
+                "xmp",
+                "xml",
+            }
+

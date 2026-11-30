@@ -54,8 +54,10 @@ class RuntimeFamily(_StringEnum):
 
     AUTO_ROUTER = "auto-router"
     DIFFUSERS_FLUX2_KLEIN = "diffusers-flux2-klein"
+    MLX_FLUX2_KLEIN = "mlx-flux2-klein"
     DIFFUSERS_Z_IMAGE_FUN_CONTROL = "diffusers-z-image-fun-control"
     DIFFUSERS_QWEN_IMAGE_EDIT = "diffusers-qwen-image-edit"
+    DIFFUSERS_SD15_CONTROLNET = "diffusers-sd15-controlnet"
     DIFFUSERS_SDXL_CONTROLNET = "diffusers-sdxl-controlnet"
     MAGE_FLOW_REFERENCE = "mage-flow-reference"
 
@@ -725,6 +727,232 @@ _ARTIFACTS = {
         gated=False,
         hash_policy=HashPolicy.PINNED_COMMIT_AND_RUNTIME_SHA256,
     ),
+    "dreamshaper-8": ModelArtifact(
+        artifact_id="dreamshaper-8",
+        model_id="Lykon/dreamshaper-8",
+        revision="a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917",
+        role="base-sd15",
+        files=(
+            _file(
+                "model_index.json",
+                642,
+                "fcee0918cf5816238f4fd35ce1bdc329616b6213ada6dbf5a22953c71390aa35",
+            ),
+            _file(
+                "scheduler/scheduler_config.json",
+                614,
+                "725c528a8f6f91d3e11a543718f1066b6d1682a147483c1a4a4aecf67fd9c824",
+            ),
+            _file(
+                "text_encoder/config.json",
+                724,
+                "52e29b35e93261515dc07bf248ec8398a729e54f1886e946f8c095ede26be29b",
+            ),
+            _file(
+                "text_encoder/model.fp16.safetensors",
+                246_144_152,
+                "fda1f312e49f667179f53878e6ac717d8f37d6119cc5adb76fba88895b94d0a7",
+            ),
+            _file(
+                "tokenizer/merges.txt",
+                524_619,
+                "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+            ),
+            _file(
+                "tokenizer/special_tokens_map.json",
+                472,
+                "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac",
+            ),
+            _file(
+                "tokenizer/tokenizer_config.json",
+                737,
+                "19d7b034cb0cc3ce9766c2231373ab8aa8991fc72e2c8f76558bfaae3de0d563",
+            ),
+            _file(
+                "tokenizer/vocab.json",
+                1_059_962,
+                "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349",
+            ),
+            _file(
+                "unet/config.json",
+                1_868,
+                "8125830747f921e26e263e394b8954482cf3b4b4f1beb154704ee3cc57042be8",
+            ),
+            _file(
+                "unet/diffusion_pytorch_model.fp16.safetensors",
+                1_719_125_304,
+                "ac0a7f112b9485d3e0c492fad89891ba82c60d7b09653bf5083b5a2b592828f3",
+            ),
+            _file(
+                "vae/config.json",
+                756,
+                "ac5ee038bf165a245be9259ff14753de0d77d0fe2ee3ac39364c589d44410f48",
+            ),
+            _file(
+                "vae/diffusion_pytorch_model.fp16.safetensors",
+                167_335_342,
+                "ff38c7ec66a4ae76f466a3ade876522bff4fea8add1981cc433f518666cea33d",
+            ),
+        ),
+        license_id="creativeml-openrail-m",
+        license_url=(
+            "https://huggingface.co/Lykon/dreamshaper-8/tree/"
+            "a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917"
+        ),
+        redistribution_notice=(
+            "Weights are not bundled. Redistribution and use remain subject to "
+            "the pinned upstream CreativeML OpenRAIL-M license."
+        ),
+        commercial_use=True,
+        public=True,
+        gated=False,
+        hash_policy=HashPolicy.PINNED_COMMIT_AND_RUNTIME_SHA256,
+        metadata_verified_on="2026-11-30",
+    ),
+    "sd15-canny": ModelArtifact(
+        artifact_id="sd15-canny",
+        model_id="lllyasviel/sd-controlnet-canny",
+        revision="7f2f69197050967007f6bbd23ab5e52f0384162a",
+        role="controlnet-sd15",
+        files=(
+            _file(
+                "config.json",
+                920,
+                "dbeca6e56d9319a78d6a63758887334a6143bd270e590864b8182b0139d1a18c",
+            ),
+            _file(
+                "diffusion_pytorch_model.safetensors",
+                1_445_157_124,
+                "e19821a00e6d1817b37286a21d5c4f8915076949b0e81846c4f92c96ffb46db7",
+            ),
+        ),
+        license_id="openrail",
+        license_url=(
+            "https://huggingface.co/lllyasviel/sd-controlnet-canny/tree/"
+            "7f2f69197050967007f6bbd23ab5e52f0384162a"
+        ),
+        redistribution_notice=(
+            "Weights are not bundled. Review the pinned model card and preserve "
+            "the upstream OpenRAIL terms when redistributing this adapter."
+        ),
+        commercial_use=True,
+        public=True,
+        gated=False,
+        hash_policy=HashPolicy.PINNED_COMMIT_AND_RUNTIME_SHA256,
+        metadata_verified_on="2026-11-30",
+    ),
+    "juggernaut-xl-v9": ModelArtifact(
+        artifact_id="juggernaut-xl-v9",
+        model_id="RunDiffusion/Juggernaut-XL-v9",
+        revision="cf419233522daa0b9ea36c3aff98fa2cab1fb0fb",
+        role="base-generation",
+        files=(
+            _file(
+                "model_index.json",
+                667,
+                "153b1da39e7cc780003d5b25eb8d07b9c84b08cc20fd05b95652e780a15c8011",
+            ),
+            _file(
+                "scheduler/scheduler_config.json",
+                496,
+                "db6b4739b5e23285a9552ec7c59de7ce40f6a4a3562fc1eccbd843f6444e5102",
+            ),
+            _file(
+                "text_encoder/config.json",
+                565,
+                "47ced7a4ab2ecec78818ac4e8e1578c66253c2b93861c67c0b6d6c33ce3ff829",
+            ),
+            _file(
+                "text_encoder/model.fp16.safetensors",
+                246_144_152,
+                "698656aa4f452e1f8f38287240054a9b8d339b3051ec17d77d63bdb5605db01a",
+            ),
+            _file(
+                "text_encoder_2/config.json",
+                575,
+                "d9f7e7eb1e2d162908ecf7925234425c4f1c978152fd60e18e4af2c67ccebb19",
+            ),
+            _file(
+                "text_encoder_2/model.fp16.safetensors",
+                1_389_382_176,
+                "9962c194f50a9c580ebe573f2a4756d76dcd29abe15bffb0a5905509eb6a8dda",
+            ),
+            _file(
+                "tokenizer/merges.txt",
+                524_619,
+                "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+            ),
+            _file(
+                "tokenizer/special_tokens_map.json",
+                588,
+                "2cdb3b8331a60c92fc1e55a13e9fd61fd2293c5a51275fdcccd62b780052530e",
+            ),
+            _file(
+                "tokenizer/tokenizer_config.json",
+                705,
+                "6bdcee9ccce2a16ca2b4c0c5ed00b42c50ea225f4472a8c4c1e963a2902c2881",
+            ),
+            _file(
+                "tokenizer/vocab.json",
+                1_059_962,
+                "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349",
+            ),
+            _file(
+                "tokenizer_2/merges.txt",
+                524_619,
+                "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+            ),
+            _file(
+                "tokenizer_2/special_tokens_map.json",
+                462,
+                "c934044566ac411c4739e9cec969e061e8dcdf2bd108196a66ce917376d4d68e",
+            ),
+            _file(
+                "tokenizer_2/tokenizer_config.json",
+                856,
+                "e70eb3e2b85a508e32bb81c32c13fc3f2b015548ca469b94627c2f32e445cba1",
+            ),
+            _file(
+                "tokenizer_2/vocab.json",
+                1_059_962,
+                "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349",
+            ),
+            _file(
+                "unet/config.json",
+                1_778,
+                "73cd3f7bd618835b6d09eefd5155b84ccdeea07c32a4d201574af19bd405a5bc",
+            ),
+            _file(
+                "unet/diffusion_pytorch_model.fp16.safetensors",
+                5_135_149_760,
+                "cf1ee18eb36712683f50c1e674634875e2adf7413d7492d5f9aa7e69e1a8c17a",
+            ),
+            _file(
+                "vae/config.json",
+                607,
+                "bcbed358bb80da88bc8b61785b7d14c39b5be5745d813e4c6a56e9084d4dc9d2",
+            ),
+            _file(
+                "vae/diffusion_pytorch_model.fp16.safetensors",
+                167_335_342,
+                "6353737672c94b96174cb590f711eac6edf2fcce5b6e91aa9d73c5adc589ee48",
+            ),
+        ),
+        license_id="creativeml-openrail-m",
+        license_url=(
+            "https://huggingface.co/RunDiffusion/Juggernaut-XL-v9/tree/"
+            "cf419233522daa0b9ea36c3aff98fa2cab1fb0fb"
+        ),
+        redistribution_notice=(
+            "Weights are not bundled. Redistribution and use remain subject to "
+            "the pinned upstream CreativeML OpenRAIL-M license."
+        ),
+        commercial_use=True,
+        public=True,
+        gated=False,
+        hash_policy=HashPolicy.PINNED_COMMIT_AND_RUNTIME_SHA256,
+        metadata_verified_on="2026-11-30",
+    ),
     "mage-flow-edit-turbo": ModelArtifact(
         artifact_id="mage-flow-edit-turbo",
         model_id="microsoft/Mage-Flow-Edit-Turbo",
@@ -814,6 +1042,71 @@ _PROFILES = {
         ),
         zero_click_enabled=True,
         tested_devices=("NVIDIA Tesla T4 16 GB / Azure Standard_NC4as_T4_v3",),
+    ),
+    "mlx-flux2-klein-4b": CuratedModelProfile(
+        profile_id="mlx-flux2-klein-4b",
+        label="FLUX.2 Klein 4B — Apple Silicon MLX",
+        artifacts=(MODEL_ARTIFACTS["flux2-klein-4b"],),
+        runtime_family=RuntimeFamily.MLX_FLUX2_KLEIN,
+        optional_dependency="aisketcher[mlx]",
+        input_modes=(
+            InputMode.TEXT,
+            InputMode.SKETCH,
+            InputMode.PHOTO,
+            InputMode.IMAGE_EDIT,
+        ),
+        control_types=(ControlType.IMAGE_EDIT,),
+        minimum_vram_gb=16,
+        recommended_vram_gb=24,
+        status=ModelStatus.READY,
+        best_for=(
+            "Native Apple Silicon Metal/MLX quantized 4-step reference editing "
+            "without CUDA."
+        ),
+        zero_click_enabled=True,
+        tested_devices=("Apple M6 24 GB Unified Memory / Metal 4",),
+    ),
+    "dreamshaper-canny-v8": CuratedModelProfile(
+        profile_id="dreamshaper-canny-v8",
+        label="DreamShaper 8 + SD 1.5 Canny — Restored Classic Structure",
+        artifacts=(
+            MODEL_ARTIFACTS["dreamshaper-8"],
+            MODEL_ARTIFACTS["sd15-canny"],
+        ),
+        runtime_family=RuntimeFamily.DIFFUSERS_SD15_CONTROLNET,
+        optional_dependency="aisketcher[local]",
+        input_modes=(InputMode.TEXT, InputMode.SKETCH),
+        control_types=(ControlType.CANNY,),
+        minimum_vram_gb=6,
+        recommended_vram_gb=8,
+        status=ModelStatus.READY,
+        best_for=(
+            "Vivid, faithful sketch-to-illustration rendering restoring "
+            "AIsketcher's original DreamShaper + Canny aesthetic."
+        ),
+        zero_click_enabled=False,
+        tested_devices=("Apple M6 24 GB Unified Memory / MPS",),
+    ),
+    "juggernaut-xl-canny": CuratedModelProfile(
+        profile_id="juggernaut-xl-canny",
+        label="Juggernaut XL v9 + SDXL Canny — Aesthetic Structure XL",
+        artifacts=(
+            MODEL_ARTIFACTS["juggernaut-xl-v9"],
+            MODEL_ARTIFACTS["sdxl-canny-quality"],
+        ),
+        runtime_family=RuntimeFamily.DIFFUSERS_SDXL_CONTROLNET,
+        optional_dependency="aisketcher[local]",
+        input_modes=(InputMode.TEXT, InputMode.SKETCH),
+        control_types=(ControlType.CANNY,),
+        minimum_vram_gb=12,
+        recommended_vram_gb=16,
+        status=ModelStatus.READY,
+        best_for=(
+            "High-resolution fine-tuned SDXL Canny rendering replacing washed-out "
+            "SDXL Base outputs."
+        ),
+        zero_click_enabled=False,
+        tested_devices=("Apple M6 24 GB Unified Memory / MPS",),
     ),
     "z-image-turbo-union-lite": CuratedModelProfile(
         profile_id="z-image-turbo-union-lite",

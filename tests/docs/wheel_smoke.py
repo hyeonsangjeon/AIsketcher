@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import tempfile
 from importlib.metadata import version
 from importlib.util import find_spec
@@ -13,9 +14,49 @@ from aisketcher.studio_app import AppController, GuidedSampleCatalog, build_app
 
 
 def run() -> None:
-    assert version("AIsketcher") == aisketcher.__version__ == "0.4.0"
+    assert version("AIsketcher") == aisketcher.__version__ == "0.5.0"
     assert find_spec("AIsketcher") is None
     assert find_spec("aisketcher.modelPipe") is None
+
+    # Verify MlxFluxBackend remains lazy and does not import mlx/mflux at import or init time.
+    assert "mlx" not in sys.modules
+    assert "mflux" not in sys.modules
+    mlx_backend = aisketcher.MlxFluxBackend()
+    assert mlx_backend.name == "mlx-flux2-klein"
+    assert mlx_backend.capabilities.controls == ("reference-image",)
+    assert mlx_backend.capabilities.supports_seed is True
+    assert "mlx" not in sys.modules
+    assert "mflux" not in sys.modules
+
+    # Verify MCP server initialize handshake and tool catalog exposure.
+    mcp_server = aisketcher.McpServer()
+    init_response = mcp_server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05"},
+        }
+    )
+    assert init_response is not None
+    assert init_response["result"]["protocolVersion"] == "2024-11-05"
+    assert init_response["result"]["serverInfo"]["name"] == "aisketcher"
+    assert init_response["result"]["serverInfo"]["version"] == "0.5.0"
+    tools_response = mcp_server.handle_message(
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+    )
+    assert tools_response is not None
+    tools = tools_response["result"]["tools"]
+    assert len(tools) == 6
+    assert {tool["name"] for tool in tools} == {
+        "aisketcher_list_presets",
+        "aisketcher_prepare_sketch",
+        "aisketcher_explore_seeds",
+        "aisketcher_vary_candidate",
+        "aisketcher_inspect_manifest",
+        "aisketcher_replay_manifest",
+    }
+
     sample = GuidedSampleCatalog().load()
     assert len(sample.candidates) == 4
     assert sample.manifest_path.is_file()

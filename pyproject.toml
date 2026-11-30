@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "AIsketcher"
-version = "0.4.0"
+version = "0.5.0"
 description = "Model-independent sketch-to-image studies with seed scouting and replayable manifests"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,7 +43,7 @@ classifiers = [
 dependencies = [
   "numpy>=2.0,<3",
   "opencv-python-headless>=4.10,<6",
-  "pillow>=11,<13",
+  "pillow>=11,<14",
   "platformdirs>=4,<5",
 ]
 
@@ -53,12 +53,16 @@ aisketcher = "aisketcher.cli:main"
 [project.optional-dependencies]
 local = [
   "accelerate>=1.14,<2",
-  "diffusers>=0.39,<0.40",
+  "diffusers>=0.39,<0.44",
   "huggingface-hub>=1.23,<2",
   "safetensors>=0.8,<1",
   "sentencepiece>=0.2,<0.3",
-  "torch>=2.13,<2.14",
+  "torch>=2.13,<2.16",
   "transformers>=5.14,<6",
+]
+mlx = [
+  "mflux>=0.24,<1; sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.11'",
+  "mlx>=0.32,<1; sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
 demo = [
   "gradio>=6.20,<7",

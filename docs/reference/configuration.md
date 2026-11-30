@@ -24,7 +24,7 @@ aisketcher studio --config ./aisketcher.yaml
 
 ```yaml
 schema_version: 1
-preset: "flux2-klein-edit@1"
+preset: "dreamshaper-canny@1"
 device: "auto"
 output_count: 1
 seed_mode: "scout"
@@ -43,8 +43,8 @@ error.
 | Key | Default | Accepted values | Meaning |
 | --- | --- | --- | --- |
 | `schema_version` | `1` | `1` | Settings contract version; required in every file. |
-| `preset` | `flux2-klein-edit@1` | A registered preset or alias | Initial local model preset. FLUX.2 is the Fast Edit role; SDXL Canny presets are Structure Lock legacy options. |
-| `device` | `auto` | `auto`, `cuda`, `mps`, `cpu` | Preferred backend device. The supported FLUX.2 interactive path requires CUDA; MPS is experimental and limited to the Legacy SDXL backend. Packaged Studio live generation is disabled on CPU. |
+| `preset` | `dreamshaper-canny@1` | A registered preset or alias | Initial local model preset. `dreamshaper-canny@1` restores AIsketcher's vivid DreamShaper 8 + Canny aesthetic; `mlx-flux2-klein-edit@1` runs native Apple Silicon MLX; `flux2-klein-edit@1` runs CUDA Fast Edit; `juggernaut-xl-canny@1` runs aesthetic SDXL Canny; `sdxl-canny-*` remain legacy replay options. |
+| `device` | `auto` | `auto`, `cuda`, `mps`, `mlx`, `cpu` | Preferred backend device. `mlx` selects Apple Silicon MLX (`mlx-flux2-klein-edit@1`); `mps` and `cuda` run Diffusers presets (`dreamshaper-canny@1`, `juggernaut-xl-canny@1`, legacy SDXL); `flux2-klein-edit@1` requires CUDA. Packaged Studio live generation is disabled on CPU. |
 | `output_count` | `1` | `1`, `4`, `8` | Initial output budget. Start with one quick proof; choose four or eight for a wider seed search. |
 | `seed_mode` | `scout` | `scout`, `locked`, `explicit` | Initial seed-plan mode. |
 | `seed` | `null` | non-negative 63-bit integer or `null` | Starting value for `locked` mode only. A seed only identifies a run when paired with its complete recipe and runtime. |
@@ -63,6 +63,9 @@ separate Simple-mode choice:
 
 | Alias | Canonical preset |
 | --- | --- |
+| `classic`, `dreamshaper` | `dreamshaper-canny@1` |
+| `mlx`, `mlx-flux` | `mlx-flux2-klein-edit@1` |
+| `juggernaut` | `juggernaut-xl-canny@1` |
 | `auto`, `flux`, `flux2` | `flux2-klein-edit@1` |
 | `lite` | `sdxl-canny-lite@1` (Legacy) |
 | `quality` | `sdxl-canny@1` (Legacy) |
@@ -108,7 +111,7 @@ language:
 ```yaml
 # ./aisketcher.yaml
 schema_version: 1
-preset: "flux2-klein-edit@1"
+preset: "dreamshaper-canny@1"
 output_count: 1
 seed_mode: "scout"
 seed: null

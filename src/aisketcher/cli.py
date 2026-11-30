@@ -30,14 +30,17 @@ def _parser() -> argparse.ArgumentParser:
     init.add_argument("--force", action="store_true", help="replace an existing settings file")
     init.add_argument(
         "--preset",
-        default="flux2-klein-edit@1",
+        default="dreamshaper-canny@1",
         choices=(
+            "dreamshaper-canny@1",
+            "juggernaut-xl-canny@1",
+            "mlx-flux2-klein-edit@1",
             "flux2-klein-edit@1",
             "sdxl-canny-lite@1",
             "sdxl-canny@1",
         ),
     )
-    init.add_argument("--device", default="auto", choices=("auto", "cuda", "mps", "cpu"))
+    init.add_argument("--device", default="auto", choices=("auto", "cuda", "mps", "mlx", "cpu"))
     init.add_argument("--outputs", type=int, default=1, choices=(1, 4, 8))
     init.add_argument(
         "--seed-mode", default="scout", choices=("scout", "locked", "explicit")
@@ -73,6 +76,40 @@ def _parser() -> argparse.ArgumentParser:
         help="print the local URL without opening a browser",
     )
     tour.set_defaults(handler=_run_try)
+
+    mcp = commands.add_parser(
+        "mcp",
+        help="run the lightweight stdio MCP server for design and coding agents",
+    )
+    mcp.add_argument(
+        "--preset",
+        default="dreamshaper-canny@1",
+        help="default preset when a tool call omits preset",
+    )
+    mcp.add_argument(
+        "--backend",
+        default="auto",
+        choices=("auto", "fake", "diffusers", "mlx"),
+        help="default backend when a tool call omits backend",
+    )
+    mcp.add_argument(
+        "--device",
+        default="auto",
+        choices=("auto", "cuda", "mps", "mlx", "cpu"),
+        help="accelerator device for local generation",
+    )
+    mcp.add_argument("--cache-dir", type=Path, help="optional local model cache directory")
+    mcp.add_argument(
+        "--workspace-dir",
+        type=Path,
+        help="restrict input and output paths to this directory tree",
+    )
+    mcp.add_argument(
+        "--allow-downloads",
+        action="store_true",
+        help="allow pinned preset downloads during MCP tool calls",
+    )
+    mcp.set_defaults(handler=_run_mcp)
     return parser
 
 
@@ -106,6 +143,20 @@ def _run_try(args: argparse.Namespace) -> int:
     from .tour import launch_tour
 
     return launch_tour(port=args.port, open_browser=not args.no_open)
+
+
+def _run_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import McpServerConfig, run_stdio_server
+
+    config = McpServerConfig(
+        default_preset=args.preset,
+        default_backend=args.backend,
+        device=args.device,
+        cache_dir=args.cache_dir,
+        workspace_dir=args.workspace_dir,
+        allow_downloads=bool(args.allow_downloads),
+    )
+    return run_stdio_server(config)
 
 
 def _launch_studio(config: AIsketcherConfig, *, port: int | None = None) -> int:

@@ -30,6 +30,7 @@ from aisketcher.studio_app.runtime import (
     RunRegistry,
     StudioAppError,
     StudioJobCancelled,
+    _profile_id,
     _seed_plan,
     prepare_replay_input,
     sanitize_upload,
@@ -869,10 +870,11 @@ def test_fake_studio_explore_select_refine_and_export(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.parametrize("preset", ("flux2-klein-edit@1", "mlx-flux2-klein-edit@1"))
 def test_flux_explore_normalizes_stale_or_crafted_recipe_controls(
     tmp_path: Path,
+    preset: str,
 ) -> None:
-    preset = "flux2-klein-edit@1"
     studios: dict[str, FakeStudio] = {}
 
     def factory(selected_preset: str) -> FakeStudio:
@@ -1552,6 +1554,148 @@ def test_model_preflight_allows_supported_flux_and_skips_english_translator(
     )
     assert installs == ["flux2-klein-edit@1"]
     assert translations == []
+
+
+@pytest.mark.parametrize(
+    ("preset", "expected_profile"),
+    (
+        ("dreamshaper-canny@1", "dreamshaper-canny-v8"),
+        ("juggernaut-xl-canny@1", "juggernaut-xl-canny"),
+        ("mlx-flux2-klein-edit@1", "mlx-flux2-klein-4b"),
+        ("flux2-klein-edit@1", "flux2-klein-4b"),
+        ("sdxl-canny-lite@1", "sdxl-canny-legacy"),
+        ("sdxl-canny@1", "sdxl-canny-legacy"),
+    ),
+)
+def test_profile_id_maps_every_packaged_preset(
+    preset: str,
+    expected_profile: str,
+) -> None:
+    assert _profile_id(preset) == expected_profile
+
+
+def test_model_preflight_allows_dreamshaper_on_mps_and_6gb_cuda(tmp_path: Path) -> None:
+    installs: list[str] = []
+
+    def installer(preset: str, **_kwargs: Any) -> None:
+        installs.append(preset)
+
+    mps_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "mps",
+        generation_device="auto",
+        hardware_probe=lambda: LocalHardware(mps_available=True),
+    )
+    assert mps_controller.install_model("dreamshaper-canny@1", True, "en") == (
+        "Local model is ready."
+    )
+
+    cuda_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "cuda",
+        generation_device="cuda",
+        hardware_probe=lambda: LocalHardware(
+            cuda_available=True,
+            cuda_vram_bytes=8_000_000_000,
+        ),
+    )
+    assert cuda_controller.install_model("dreamshaper-canny@1", True, "en") == (
+        "Local model is ready."
+    )
+    assert installs == ["dreamshaper-canny@1", "dreamshaper-canny@1"]
+
+    low_vram_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "low-vram",
+        generation_device="cuda",
+        hardware_probe=lambda: LocalHardware(
+            cuda_available=True,
+            cuda_vram_bytes=4_000_000_000,
+        ),
+    )
+    with pytest.raises(StudioAppError, match="below the model's 6 GB"):
+        low_vram_controller.install_model("dreamshaper-canny@1", True, "en")
+
+
+def test_model_preflight_allows_mlx_on_apple_silicon_without_cuda(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installs: list[str] = []
+
+    def installer(preset: str, **_kwargs: Any) -> None:
+        installs.append(preset)
+
+    monkeypatch.setattr("aisketcher.studio_app.runtime.platform.system", lambda: "Darwin")
+    monkeypatch.setattr("aisketcher.studio_app.runtime.platform.machine", lambda: "arm64")
+
+    for device in ("auto", "mlx", "mps"):
+        controller = AppController(
+            model_installer=installer,
+            workspace_root=tmp_path / f"mac-{device}",
+            generation_device=device,
+            hardware_probe=lambda: LocalHardware(mlx_available=True),
+        )
+        assert controller.install_model("mlx-flux2-klein-edit@1", True, "en") == (
+            "Local model is ready."
+        )
+    assert installs == ["mlx-flux2-klein-edit@1"] * 3
+
+    missing_mlx_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "mac-no-mlx",
+        generation_device="mlx",
+        hardware_probe=lambda: LocalHardware(mlx_available=False),
+    )
+    with pytest.raises(StudioAppError, match="aisketcher\\[mlx\\]"):
+        missing_mlx_controller.install_model("mlx-flux2-klein-edit@1", True, "en")
+    assert installs == ["mlx-flux2-klein-edit@1"] * 3
+
+    monkeypatch.setattr("aisketcher.studio_app.runtime.platform.system", lambda: "Linux")
+    monkeypatch.setattr("aisketcher.studio_app.runtime.platform.machine", lambda: "x86_64")
+    linux_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "linux",
+        generation_device="auto",
+        hardware_probe=lambda: LocalHardware(
+            cuda_available=True,
+            cuda_vram_bytes=16_000_000_000,
+        ),
+    )
+    with pytest.raises(StudioAppError, match="Apple Silicon"):
+        linux_controller.install_model("mlx-flux2-klein-edit@1", True, "en")
+
+
+def test_model_preflight_enforces_juggernaut_vram_on_cuda_and_allows_mps(
+    tmp_path: Path,
+) -> None:
+    installs: list[str] = []
+
+    def installer(preset: str, **_kwargs: Any) -> None:
+        installs.append(preset)
+
+    mps_controller = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "mps",
+        generation_device="auto",
+        hardware_probe=lambda: LocalHardware(mps_available=True),
+    )
+    assert mps_controller.install_model("juggernaut-xl-canny@1", True, "en") == (
+        "Local model is ready."
+    )
+    assert installs == ["juggernaut-xl-canny@1"]
+
+    low_vram = AppController(
+        model_installer=installer,
+        workspace_root=tmp_path / "cuda",
+        generation_device="cuda",
+        hardware_probe=lambda: LocalHardware(
+            cuda_available=True,
+            cuda_vram_bytes=11_000_000_000,
+        ),
+    )
+    with pytest.raises(StudioAppError, match="below the model's 12 GB"):
+        low_vram.install_model("juggernaut-xl-canny@1", True, "en")
 
 
 def test_translator_prepare_failure_releases_the_session_for_retry(

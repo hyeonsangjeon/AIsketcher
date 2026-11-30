@@ -10,17 +10,20 @@ can never reproduce.**
 AIsketcher is a model-independent Python toolkit for seed scouting, controlled
 variation, and replayable visual studies. It records the input, control,
 prompt provenance, actual seeds, selected parent, model revisions, lineage,
-and hashes around a local or hosted image backend.
+and hashes around a local or hosted image backend—now with restored classic
+Canny quality, native Apple Silicon MLX, and a zero-dependency stdio MCP server.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-studio-heritage-fixed-seed-en.jpg">
-    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-studio-heritage-fixed-seed-en.jpg" width="1200" alt="Actual AIsketcher Studio showing a source sketch, selected result, four recorded directions, prompt, structure setting, and seed evidence">
+  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-v05-demo.gif">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-v05-demo.gif" width="960" alt="18-second animated AIsketcher v0.5 demo showing Prepare, 4-Seed Scout, Structure-Locked Vary, Strict Replay, and MCP">
   </a>
 </p>
-<p align="center"><sub>Actual local Studio with the bundled, hash-verified Guided Study · real source, four outputs, seeds, selection, and manifest · no model download</sub></p>
+<p align="center"><sub>18-second walkthrough built from real Apple M6 outputs · Prepare → 4-Seed Scout → Structure-Locked Vary → Strict Replay + MCP</sub></p>
 
 [Documentation](https://hyeonsangjeon.github.io/AIsketcher/) ·
 [한국어 빠른 시작](https://hyeonsangjeon.github.io/AIsketcher/ko/quickstart/) ·
+[Apple Silicon MLX](https://hyeonsangjeon.github.io/AIsketcher/guides/mlx-apple-silicon/) ·
+[MCP server](https://hyeonsangjeon.github.io/AIsketcher/guides/mcp/) ·
 [Model guide](https://hyeonsangjeon.github.io/AIsketcher/models/choosing-a-model/) ·
 [PyPI](https://pypi.org/project/AIsketcher/) ·
 [Feedback](https://github.com/hyeonsangjeon/AIsketcher/issues/new/choose)
@@ -33,12 +36,32 @@ aisketcher try
 ```
 
 This opens a bilingual, interactive tour of a real recorded study on
-`127.0.0.1`. It installs no Torch, Gradio, Diffusers, or model weights, sends no
-telemetry, and makes no external network request. Select each direction to inspect its
-seed and evidence; press `Ctrl+C` in the terminal when finished.
+`127.0.0.1`. It installs no Torch, Gradio, Diffusers, MLX, or model weights,
+sends no telemetry, and makes no external network request. Select each
+direction to inspect its seed and evidence; press `Ctrl+C` in the terminal
+when finished.
 
 That fast first run is deliberate. A 16–35 GB checkpoint download should not
 be the price of discovering what the package does.
+
+## Restored classic visual quality (v0.5)
+
+Between v0.2 and v0.4, swapping the 2023 `Lykon/DreamShaper` stack for raw
+`stabilityai/stable-diffusion-xl-base-1.0` produced washed-out, muted Canny
+renders. Version 0.5.0 restores vivid sketch-to-illustration quality by
+replacing raw `sdxl-base-1.0` with pinned **`dreamshaper-canny@1`**
+(`Lykon/dreamshaper-8` + `lllyasviel/sd-controlnet-canny`, 3.58 GB) as the
+restored classic Structure default, alongside **`juggernaut-xl-canny@1`**
+(Aesthetic XL, 9.44 GB) and **`mlx-flux2-klein-edit@1`** (Apple Silicon MLX,
+15.98 GB). Legacy `sdxl-canny-lite@1` and `sdxl-canny@1` stay pinned for
+strict replay of earlier manifests.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/seed-6764547109648557242-comparison.png">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/v05-quality-qa/seed-6764547109648557242-comparison.png" width="1200" alt="Five-panel visual quality restoration comparison at heritage seed 6764547109648557242: Input Sketch, 2023 Lykon/DreamShaper, v0.2–v0.4 SDXL Base regression, v0.5 DreamShaper 8 Canny, and v0.5 MLX FLUX.2 4-bit">
+  </a>
+</p>
+<p align="center"><sub>Same heritage seed <code>6764547109648557242</code> (768×576, Canny 140/160): Input Sketch · 2023 Lykon/DreamShaper · v0.2–v0.4 SDXL Base regression · v0.5 DreamShaper 8 Canny · v0.5 MLX FLUX.2 4-bit</sub></p>
 
 ## What AIsketcher adds above a model
 
@@ -52,45 +75,116 @@ prepare → explore → pick → vary → export → replay
   structure locks as lineage rather than relying on filenames.
 - **Reproducible handoff:** export images, recipe, exact seeds, model revisions,
   prompt provenance, runtime, and hashes in one portable study.
-- **Backend independence:** use the built-in local adapters or implement the
-  small `Backend` protocol for a hosted, cloud, or in-house generator.
-- **Local-first inspection:** use the Studio without uploading sketches to an
-  AIsketcher service. The packaged app binds to localhost and public sharing is
-  disabled.
+- **Backend independence:** use the built-in Diffusers, FLUX.2, or Apple
+  Silicon MLX adapters—or implement the small `Backend` protocol for a hosted,
+  cloud, or in-house generator.
+- **Local-first inspection & agent tooling:** inspect studies in localhost Studio
+  or drive the full lifecycle from coding agents over zero-dependency stdio MCP.
+
+## Local Studio
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-studio-heritage-fixed-seed-en.jpg">
+    <img src="https://raw.githubusercontent.com/hyeonsangjeon/AIsketcher/main/docs/assets/aisketcher-studio-heritage-fixed-seed-en.jpg" width="1200" alt="Actual AIsketcher Studio showing a source sketch, selected result, four recorded directions, prompt, structure setting, and seed evidence">
+  </a>
+</p>
+<p align="center"><sub>Actual local Studio with the bundled, hash-verified Guided Study · real source, four outputs, seeds, selection, and manifest · no model download</sub></p>
+
+Simple mode starts with **Quick preview · 1** so a new user can validate one
+real result before paying for a four- or eight-seed search. Generation time
+grows roughly with the number of requested outputs. The packaged app binds to
+`127.0.0.1` and public sharing is disabled.
 
 ## Choose the model by its job
 
-There is no honest universal default. Version 0.4 makes the concrete role
-visible instead of calling one model an intelligent `Auto` router.
+There is no honest universal default. AIsketcher makes every preset role
+explicit:
 
-| Studio choice | Best for | Limit |
-| --- | --- | --- |
-| **Fast Edit · FLUX.2 Klein** | photo restyling, flexible sketch interpretation, instruction edits; about 15–25 s/output on the validated T4 after loading | reference-image editing, not Canny; exact line locking is not guaranteed |
-| **Structure Lock · SDXL Canny Lite** | strict line/Canny studies and lower-memory legacy replay | older generation quality |
-| **Structure Lock+ · SDXL Canny** | full legacy ControlNet when line structure matters most | larger and slower legacy path |
+| Preset / Role | Best for | Download | Limit |
+| --- | --- | ---: | --- |
+| **Restored Classic Structure · `dreamshaper-canny@1`** | vivid sketch-to-illustration rendering with strict Canny line locking; fast multi-seed MPS & CUDA scouting | 3.58 GB | SD 1.5 resolution class (`768×768` default, max `1024`) |
+| **Apple Silicon MLX · `mlx-flux2-klein-edit@1`** | native Metal/MLX 4-step reference editing on Apple Silicon without CUDA (4-bit default, 8-bit option) | 15.98 GB | reference-image editing, not Canny; exact line locking is not guaranteed |
+| **Aesthetic XL · `juggernaut-xl-canny@1`** | fine-tuned 1024 px SDXL Canny rendering replacing washed-out `sdxl-base-1.0` | 9.44 GB | single-image recommended on 24 GB MPS; full multi-seed on CUDA |
+| **Fast Edit (CUDA) · `flux2-klein-edit@1`** | photo restyling, flexible sketch interpretation, and instruction edits on a 16 GB NVIDIA T4 | 16.23 GB | requires CUDA; reference-image editing, not Canny |
+| **Legacy Replay · `sdxl-canny-lite@1` / `sdxl-canny@1`** | strict replay of historical v0.2–v0.4 manifests | 7.26 / 9.44 GB | raw `sdxl-base-1.0` aesthetic regression; kept for replay compatibility |
 
-FLUX.2 Klein remains the fast local edit model because it is public,
-Apache-2.0, four-step, and T4-validated. It is no longer described as strict
-structure control. Z-Image Turbo + Union 2.1 Lite is the leading modern
-Structure candidate, and Qwen Image Edit 2509/2511 are Pro candidates. They
-will not become defaults until a published multi-input, four-seed benchmark
-beats the existing path on designer preference, structure, prompt adherence,
-failure rate, latency, VRAM, and cancellation. See the
+Z-Image Turbo + Union 2.1 Lite and Qwen Image Edit 2509/2511 remain tracked
+candidates until they beat existing paths under the published multi-input,
+four-seed benchmark gate. See the
 [model decision guide](https://hyeonsangjeon.github.io/AIsketcher/models/choosing-a-model/).
+
+## Apple Silicon MLX measured speed & memory
+
+Measured on **Apple M6 (`Mac18,5`, 12-core GPU, 24 GB Unified Memory, Metal 4)**,
+macOS Darwin 27.0.0, Python 3.12.15, `torch 2.15.0`, `diffusers 0.43.0`,
+`mlx 0.32.5`, `mflux 0.24.0` (`docs/assets/pocket-kingdom/source.png` prepared
+at `768×576`, Canny `140/160`, heritage seed `6764547109648557242` + 4-seed
+scout + 2 subtle structure-locked variations + `Studio.replay(..., mode="strict")`):
+
+| Preset | Backend / Device | Download | Steps / Precision | Cold + 1st | Warm (per image) | Vary (per image) | Peak Memory | Strict Replay |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- | --- |
+| `dreamshaper-canny@1` | Diffusers / MPS | 3.58 GB | 35 steps PNDM · fp16 + fp32 VAE | 46.2 s | 35.7 s (4 imgs: 142.6 s) | 19.3 s | 2.86 GB peak RSS | Pass (0 drift) |
+| `mlx-flux2-klein-edit@1` (4-bit, default) | MFLUX / MLX Metal 4 | 15.98 GB | 4 steps FlowMatch · 4-bit | 240.3 s\* | 61.6 s (denoise 28–36 s; 4 imgs: 246.5 s) | 55.7 s | 10.10 GB MLX peak (2.78 GB RSS) | Pass (0 drift) |
+| `mlx-flux2-klein-edit@1` (8-bit) | MFLUX / MLX Metal 4 | 15.98 GB | 4 steps FlowMatch · 8-bit | 81.5 s | 97.7 s (4 imgs: 390.7 s) | 82.0 s | 11.61 GB MLX peak (2.78 GB RSS) | Pass (0 drift) |
+| `juggernaut-xl-canny@1` | Diffusers / MPS | 9.44 GB | 30 steps UniPC · fp16 + fp32 VAE | 33.0 s (1 img) | Single-image recommended on 24 GB MPS\*\* | — | — | Pass |
+
+<sub>* 4-bit cold time includes first-ever Metal shader compilation and on-load 4-bit quantization; subsequent runs use the compiled cache (see 8-bit 81.5 s cold load).</sub><br>
+<sub>** On 24 GB MPS, per-seed MPS pipeline reload isolation can pressure 24 GB unified memory on multi-seed runs; use <code>dreamshaper-canny@1</code> or <code>mlx-flux2-klein-edit@1</code> for fast multi-seed Apple Silicon scouting, and <code>juggernaut-xl-canny@1</code> on CUDA or single-image MPS renders.</sub>
+
+Read the full [Apple Silicon MLX guide](https://hyeonsangjeon.github.io/AIsketcher/guides/mlx-apple-silicon/)
+for 4-bit/8-bit examples, cache reuse, and four-seed visual QA contact sheets.
+
+## 3-line MCP setup (Claude Code · Codex CLI · Copilot CLI)
+
+AIsketcher ships a zero-dependency stdio MCP server (`aisketcher mcp`) using
+only the Python standard library and AIsketcher core. It stays offline by
+default and confines file access when `--workspace-dir` is passed.
+
+```bash
+pip install aisketcher
+claude mcp add aisketcher -- aisketcher mcp --workspace-dir .   # Claude Code
+codex mcp add aisketcher -- aisketcher mcp --workspace-dir .    # Codex CLI
+```
+
+For **GitHub Copilot CLI** (`~/.copilot/mcp-config.json`) or JSON-configured
+clients:
+
+```json
+{
+  "mcpServers": {
+    "aisketcher": {
+      "command": "aisketcher",
+      "args": ["mcp", "--workspace-dir", "."]
+    }
+  }
+}
+```
+
+**6 exposed MCP tools:** `aisketcher_list_presets`,
+`aisketcher_prepare_sketch`, `aisketcher_explore_seeds`,
+`aisketcher_vary_candidate`, `aisketcher_inspect_manifest`, and
+`aisketcher_replay_manifest`. See the complete
+[MCP server guide](https://hyeonsangjeon.github.io/AIsketcher/guides/mcp/).
 
 ## Install only the layer you need
 
 The install identifier, Python import, and CLI are lowercase `aisketcher`.
 
 ```bash
-# Lightweight SDK + zero-download tour
-python -m pip install "aisketcher==0.4.0"
+# Lightweight SDK + zero-download tour + stdio MCP server
+python -m pip install "aisketcher==0.5.0"
 
 # Local Gradio Studio + bundled Guided Study
-python -m pip install "aisketcher[demo]==0.4.0"
+python -m pip install "aisketcher[demo]==0.5.0"
 
-# Studio plus local model runtimes
-python -m pip install "aisketcher[local,demo]==0.4.0"
+# Native Apple Silicon MLX backend (macOS arm64)
+python -m pip install "aisketcher[mlx]==0.5.0"
+
+# Studio plus local Diffusers model runtimes
+python -m pip install "aisketcher[local,demo]==0.5.0"
+
+# Full Apple Silicon bundle (Diffusers + MLX + Studio)
+python -m pip install "aisketcher[local,mlx,demo]==0.5.0"
 ```
 
 Initialize the versioned YAML settings ledger once, then launch Studio:
@@ -107,19 +201,18 @@ transfer. Unsupported CPU/MPS combinations fail before downloading. English
 setup no longer pulls the separate 1.9 GB Korean→English helper; Korean Studio
 prepares that pinned helper only for the Korean workflow.
 
-Guided Study and `aisketcher try` work on CPU. Live FLUX.2 generation requires
-CUDA; Apple Silicon MPS remains experimental for the legacy SDXL path. Use
+Guided Study, `aisketcher try`, and `aisketcher mcp --backend fake` work on
+CPU. On Apple Silicon, use `dreamshaper-canny@1` (MPS) or
+`mlx-flux2-klein-edit@1` (native MLX); `flux2-klein-edit@1` requires CUDA. Use
 **Stop** rather than refreshing during generation or model preparation.
-
-Simple mode starts with **Quick preview · 1** so a new user can validate one
-real result before paying for a four- or eight-seed search. Generation time
-grows roughly with the number of requested outputs.
 
 ## Python workflow
 
 ```python
 from aisketcher import Intent, PresetManager, SeedPlan, Studio
 
+# Also try "dreamshaper-canny@1" (restored classic Canny) or
+# "mlx-flux2-klein-edit@1" (Apple Silicon MLX, 4-bit default).
 preset = "flux2-klein-edit@1"
 models = PresetManager()
 plan = models.plan_install(preset)

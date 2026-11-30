@@ -1,4 +1,4 @@
-"""Reject secrets, legacy cloud dependencies, and model weights in distributions."""
+"""Reject secrets, legacy cloud dependencies, model weights, and large videos in distributions."""
 
 from __future__ import annotations
 
@@ -19,7 +19,12 @@ WEIGHT_SUFFIXES = {
     ".pth",
     ".safetensors",
 }
+VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv", ".avi"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+VIDEO_REJECTION_MESSAGE = (
+    "large video files must not be committed or distributed; "
+    "use an optimized GIF <= 5 MiB or external hosting"
+)
 SECRET_PATTERNS = {
     "AWS access key": re.compile(rb"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "OpenAI API key": re.compile(rb"\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}\b"),
@@ -40,6 +45,8 @@ REQUIRED_WHEEL_FILES = {
     "aisketcher/cli.py",
     "aisketcher/config.py",
     "aisketcher/flux2_backend.py",
+    "aisketcher/mcp_server.py",
+    "aisketcher/mlx_backend.py",
     "aisketcher/model_registry.py",
     "aisketcher/prompt_normalization.py",
     "aisketcher/tour.py",
@@ -75,6 +82,7 @@ REPOSITORY_IGNORED_PARTS = frozenset(
     }
 )
 MAX_DISTRIBUTION_FILE_BYTES = 20 * 1024 * 1024
+MAX_DEMO_GIF_BYTES = 5 * 1024 * 1024
 
 
 def archive_entries(path: Path) -> Iterator[tuple[str, bytes]]:
@@ -150,13 +158,21 @@ def image_metadata(name: str, data: bytes) -> set[str]:
 
 def scan_archive(path: Path) -> list[str]:
     oversized = oversized_archive_entries(path)
-    failures = [
-        (
-            f"{name}: file exceeds the {MAX_DISTRIBUTION_FILE_BYTES:,}-byte "
-            f"distribution limit ({size:,} bytes)"
-        )
-        for name, size in oversized
-    ]
+    failures: list[str] = []
+    for name, size in oversized:
+        suffix = Path(name).suffix.lower()
+        if suffix in VIDEO_SUFFIXES:
+            failures.append(f"{name}: {VIDEO_REJECTION_MESSAGE}")
+        elif suffix == ".gif" and size > MAX_DEMO_GIF_BYTES:
+            failures.append(
+                f"{name}: GIF exceeds the {MAX_DEMO_GIF_BYTES:,}-byte "
+                f"demo limit ({size:,} bytes)"
+            )
+        else:
+            failures.append(
+                f"{name}: file exceeds the {MAX_DISTRIBUTION_FILE_BYTES:,}-byte "
+                f"distribution limit ({size:,} bytes)"
+            )
     if oversized:
         return failures
     entries = list(archive_entries(path))
@@ -167,6 +183,13 @@ def scan_archive(path: Path) -> list[str]:
             failures.append(f"{name}: legacy test/personal asset trees must not be distributed")
         if suffix in WEIGHT_SUFFIXES:
             failures.append(f"{name}: model weight files must not be distributed")
+        if suffix in VIDEO_SUFFIXES:
+            failures.append(f"{name}: {VIDEO_REJECTION_MESSAGE}")
+        if suffix == ".gif" and len(data) > MAX_DEMO_GIF_BYTES:
+            failures.append(
+                f"{name}: GIF exceeds the {MAX_DEMO_GIF_BYTES:,}-byte "
+                f"demo limit ({len(data):,} bytes)"
+            )
 
         for label, pattern in SECRET_PATTERNS.items():
             if pattern.search(data):
@@ -226,8 +249,18 @@ def scan_repository(root: Path) -> list[str]:
             continue
         if not path.is_file() or path.is_symlink():
             continue
+        suffix = path.suffix.lower()
+        if suffix in VIDEO_SUFFIXES:
+            failures.append(f"repository/{relative}: {VIDEO_REJECTION_MESSAGE}")
+            continue
         try:
             size = path.stat().st_size
+            if suffix == ".gif" and size > MAX_DEMO_GIF_BYTES:
+                failures.append(
+                    f"repository/{relative}: GIF exceeds the "
+                    f"{MAX_DEMO_GIF_BYTES:,}-byte demo limit ({size:,} bytes)"
+                )
+                continue
             if size > MAX_DISTRIBUTION_FILE_BYTES:
                 failures.append(
                     f"repository/{relative}: file exceeds the "
@@ -239,7 +272,7 @@ def scan_repository(root: Path) -> list[str]:
         except OSError as exc:
             failures.append(f"repository/{relative}: cannot be read ({exc})")
             continue
-        if path.suffix.lower() in WEIGHT_SUFFIXES:
+        if suffix in WEIGHT_SUFFIXES:
             failures.append(
                 f"repository/{relative}: model weight files must not be distributed"
             )

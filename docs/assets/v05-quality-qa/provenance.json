@@ -1,0 +1,21 @@
+{
+  "schema": "aisketcher.visual-qa-provenance/v1",
+  "hardware": "Apple M6 (Mac18,5, 12-core GPU, 24 GB Unified Memory, Metal 4)",
+  "seed": 6764547109648557242,
+  "files": {
+    "dreamshaper-canny-4seed.png": {
+      "bytes": 699455,
+      "sha256": "aa62f53ef9c5afcb7cea9be061bb76948ff18a4332e72c21d0745010289aa514"
+    },
+    "mlx-flux2-4bit-4seed.png": {
+      "bytes": 599674,
+      "sha256": "200391bd081762376775a6b43fb47357fe48ff02cfcdf1951754f2964483efa2"
+    },
+    "seed-6764547109648557242-comparison.png": {
+      "bytes": 665934,
+      "sha256": "8db964feb730aa237775cf4b3619d2c1a0ed0a72d5bf149f3672e4ecdd3b3ddb"
+    }
+  },
+  "private_user_data_present": false,
+  "license_notice": "../../../ARTWORK_LICENSE.md"
+}

@@ -26,6 +26,11 @@ from .manifest import (
     runtime_versions,
     verify_manifest_files,
 )
+from .mlx_backend import (
+    MlxFluxBackend,
+    MlxFluxModelConfig,
+    MlxFluxSettings,
+)
 from .models import (
     MAX_GENERATION_DIMENSION,
     MAX_GENERATION_PIXELS,
@@ -62,7 +67,7 @@ class Studio:
         self,
         backend: Backend,
         *,
-        preset: str = "sdxl-canny-lite@1",
+        preset: str = "dreamshaper-canny@1",
         preset_manager: PresetManager | None = None,
     ) -> None:
         if not all(
@@ -86,7 +91,7 @@ class Studio:
     @classmethod
     def from_preset(
         cls,
-        preset: str = "flux2-klein-edit@1",
+        preset: str = "dreamshaper-canny@1",
         *,
         device: str = "auto",
         backend: Backend | None = None,
@@ -99,7 +104,27 @@ class Studio:
         )
         selected_backend = backend
         if selected_backend is None:
-            if selected_preset.name == "flux2-klein-edit@1":
+            if selected_preset.name == "mlx-flux2-klein-edit@1" or (
+                selected_preset.name == "flux2-klein-edit@1" and device == "mlx"
+            ):
+                base_model = next(
+                    model for model in selected_preset.models if model.role == "base-edit"
+                )
+                selected_backend = MlxFluxBackend(
+                    model=MlxFluxModelConfig(
+                        repo_id=base_model.repo_id,
+                        revision=base_model.revision,
+                        base_path=manager.model_destination(base_model),
+                        quantize=4,
+                    ),
+                    settings=MlxFluxSettings(
+                        num_inference_steps=selected_preset.steps,
+                        guidance_scale=selected_preset.guidance_scale,
+                        quantize=4,
+                    ),
+                    local_files_only=local_files_only,
+                )
+            elif selected_preset.name == "flux2-klein-edit@1":
                 base_model = next(
                     model for model in selected_preset.models if model.role == "base-edit"
                 )
@@ -220,12 +245,13 @@ class Studio:
         denoise_strength: float | None = None,
     ) -> Study:
         self._validate_outputs(outputs)
-        if isinstance(self.backend, Flux2KleinBackend):
-            # FLUX receives explicit managed-directory paths rather than asking
-            # Diffusers to resolve a Hub id.  Revalidate those directories at
-            # the last boundary before generation so an unmarked, incomplete,
-            # or newly tampered cache can never bypass PresetManager's pinned
-            # allowlist contract.
+        if isinstance(self.backend, (Flux2KleinBackend, MlxFluxBackend)) and not getattr(
+            self.backend, "_pipeline_was_injected", False
+        ):
+            # FLUX/MLX backends receive explicit managed-directory paths rather than
+            # asking Diffusers/mflux to resolve a Hub id. Revalidate those directories
+            # at the last boundary before generation so an unmarked, incomplete, or
+            # newly tampered cache can never bypass PresetManager's pinned allowlist.
             self.preset_manager.require_installed(self.preset)
         seeds = seed_plan.resolve(outputs)
         request = GenerationRequest(
